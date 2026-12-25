@@ -1,4 +1,5 @@
 """python3 -m unittest discover -s combined/tests"""
+import io
 import json
 import subprocess
 import sys
@@ -37,9 +38,31 @@ class Versions(unittest.TestCase):
         self.assertIsNone(tag([release("v0.2.0-beta.1", True)], {"tag": "v0.1.8", "prereleases": False}))
 
     def test_version_code(self):
+        self.assertEqual([apks.version_name(code) for code in (359024, 359201, 360105)], ["359.24 - Stable", "359.1 - Alpha", "360.5 - Beta"])
         self.assertEqual([apks.version_code(name) for name in ("359.20 - Stable", "359.1 - Alpha", "360.5 - Beta")], [359020, 359201, 360105])
         with self.assertRaises(SystemExit):
             apks.version_code("359.20")
+
+
+class Choices(unittest.TestCase):
+    def test_attempts(self):
+        b, s, d = {"tag": "v1"}, {"tag": "v2"}, 360005
+        self.assertEqual(sync.attempts({"bettercord": b, "sunbird": s, "discord": d}),
+                         [{"bettercord": b, "sunbird": s, "discord": d}, {"bettercord": b, "sunbird": s}, {"bettercord": b}, {"sunbird": s}, {"discord": d}])
+        self.assertEqual(sync.attempts({"bettercord": b, "discord": d}), [{"bettercord": b, "discord": d}, {"bettercord": b}, {"discord": d}])
+        self.assertEqual(sync.attempts({"discord": d}), [{"discord": d}])
+        self.assertEqual(sync.title_of({"bettercord": b, "discord": d}), ["Bettercord v1", "Discord 360.5 - Stable"])
+
+    def test_newest_discord(self):
+        def answer(content):
+            return mock.patch("urllib.request.urlopen", return_value=io.BytesIO(content))
+        with answer(b'{"latest":{"alpha":361205,"stable":360005}}'):
+            self.assertEqual(sync.newest_discord(359024), 360005)
+        with answer(b'{"latest":{"stable":359024}}'):
+            self.assertIsNone(sync.newest_discord(359024))
+        for broken in (b"<html>", b"{}", b'{"latest":[]}'):
+            with answer(broken), mock.patch("builtins.print"):
+                self.assertIsNone(sync.newest_discord(359024))
 
 
 class Changelog(unittest.TestCase):

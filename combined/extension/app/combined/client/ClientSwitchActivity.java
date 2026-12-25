@@ -9,38 +9,32 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Process;
+import android.view.Gravity;
 import android.widget.Toast;
 
 import java.util.List;
 
 /**
- * The "Switch client" launcher icon. It has its own process and icon so that it still opens when the
- * client in use fails to start.
+ * Opened by "Switch client" in either client's settings (combined-client://switch?to=...), by holding Discord's
+ * icon, and by its own icon if this build has one. It runs in its own process, which lets it end Discord's and
+ * open even when the client in use doesn't start. Any app can open the link, so it always asks first.
  */
 public final class ClientSwitchActivity extends Activity {
     static final String DEFAULT_META = "app.combined.client.default";
+    private static final String[] CLIENTS = {ClientSwitch.CLASSIC, ClientSwitch.PHOENIX};
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        final String[] clients = {ClientSwitch.CLASSIC, ClientSwitch.PHOENIX};
-        final String[] labels = {
-            ClientSwitch.hasBettercord(this)
-                ? "Bettercord (classic Discord)" : "Classic Discord (Bettercord isn't in this build)",
+        final int now = ClientSwitch.PHOENIX.equals(ClientSwitch.current(this, buildDefault())) ? 1 : 0;
+        String[] labels = {
+            ClientSwitch.hasBettercord(this) ? "Bettercord (classic Discord)" : "Classic Discord (Bettercord isn't in this build)",
             "Sunbird (Discord's new Phoenix client)",
         };
-        final int now = ClientSwitch.PHOENIX.equals(ClientSwitch.current(this, buildDefault())) ? 1 : 0;
-        new AlertDialog.Builder(this)
-            .setTitle("Start Discord with")
-            .setSingleChoiceItems(labels, now, new DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(DialogInterface dialog, int which) {
-                    dialog.dismiss();
-                    start(clients[which]);
-                }
-            })
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(DialogInterface dialog, int which) {
@@ -52,8 +46,32 @@ public final class ClientSwitchActivity extends Activity {
                 public void onCancel(DialogInterface dialog) {
                     finishAndRemoveTask();
                 }
-            })
-            .show();
+            });
+        if (CLIENTS[1 - now].equals(wanted())) {
+            dialog.setTitle("Switch client?")
+                .setMessage("Discord restarts with " + labels[1 - now] + ". Your Bettercord settings come along.")
+                .setPositiveButton("Switch", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        start(CLIENTS[1 - now]);
+                    }
+                });
+        } else {
+            dialog.setTitle("Start Discord with")
+                .setSingleChoiceItems(labels, now, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        dialog.dismiss();
+                        start(CLIENTS[which]);
+                    }
+                });
+        }
+        dialog.show().getWindow().setGravity(Gravity.CENTER);
+    }
+
+    private String wanted() {
+        Uri link = getIntent() == null ? null : getIntent().getData();
+        return link == null || !link.isHierarchical() ? null : link.getQueryParameter("to");
     }
 
     private void start(String client) {

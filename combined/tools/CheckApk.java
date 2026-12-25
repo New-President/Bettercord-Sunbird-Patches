@@ -20,7 +20,7 @@ public class CheckApk {
         var wanted = new TreeSet<String>();
         for (String dex : apk.getDexEntryNames()) {
             for (ClassDef type : apk.getEntry(dex).getDexFile().getClasses()) {
-                if (type.getType().startsWith("Lapp/combined/client/ClientSwitch")) wanted.add(type.getType());
+                if (type.getType().startsWith("Lapp/combined/client/")) wanted.add(type.getType());
                 if (!type.getType().equals("Lcom/discord/phoenix_launch/PhoenixLaunch;")) continue;
                 for (Method method : type.getMethods()) {
                     if (method.getImplementation() == null) continue;
@@ -36,6 +36,7 @@ public class CheckApk {
             }
         }
         System.out.println("switch classes " + wanted.contains("Lapp/combined/client/ClientSwitch;")
-            + " " + wanted.contains("Lapp/combined/client/ClientSwitchActivity;"));
+            + " " + wanted.contains("Lapp/combined/client/ClientSwitchActivity;")
+            + " " + wanted.contains("Lapp/combined/client/SharedSettings;"));
     }
 }

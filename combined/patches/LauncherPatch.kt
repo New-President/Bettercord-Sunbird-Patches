@@ -2,6 +2,7 @@ package tools.sunbird.patches
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -32,8 +33,9 @@ private fun Method.picksPhoenix() =
 @Suppress("unused")
 val launcherPatch = patch(
     name = "Client switcher",
-    description = "Adds a \"Switch client\" icon that picks what Discord starts with: Bettercord (classic Discord) " +
-        "or Sunbird (Discord's Phoenix client). The two can't run at the same time. Always applied with Sunbird.",
+    description = "Adds \"Switch client\" to Bettercord's settings in both clients, and to the menu when Discord's icon is " +
+        "held: it picks between Bettercord (classic Discord) and Sunbird (Discord's Phoenix client). The two can't " +
+        "run at the same time, and share one set of Bettercord settings. Always applied with Sunbird.",
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_DISCORD)
@@ -48,9 +50,17 @@ val launcherPatch = patch(
             "Sunbird (Phoenix)" to "phoenix",
         ),
         title = "First start",
-        description = "The client Discord starts with until you pick one with the Switch client icon.",
+        description = "The client Discord starts with until you pick one with Switch client.",
         required = true,
     ) { it in setOf("auto", "classic", "phoenix") }
+
+    val launcherIcon = booleanOption(
+        key = "launcherIcon",
+        default = false,
+        title = "Separate icon",
+        description = "Also puts a \"Switch client\" icon next to Discord's in the app list.",
+        required = true,
+    )
 
     execute {
         val client = defaultClient.value ?: "auto"
@@ -86,14 +96,21 @@ val launcherPatch = patch(
                 "label" to "Switch client",
                 "process" to ":client_switch",
                 "taskAffinity" to "",
-                "theme" to "@android:style/Theme.DeviceDefault.Dialog.NoActionBar",
+                "theme" to "@android:style/Theme.Translucent.NoTitleBar",
                 "excludeFromRecents" to "true",
                 "exported" to "true",
             )
             element("meta-data", activity, "name" to DEFAULT_META, "value" to client)
-            val filter = element("intent-filter", activity)
-            element("action", filter, "name" to "android.intent.action.MAIN")
-            element("category", filter, "name" to "android.intent.category.LAUNCHER")
+            // Reached from inside both clients. Not browsable, so no website can open it.
+            val link = element("intent-filter", activity)
+            element("action", link, "name" to "android.intent.action.VIEW")
+            element("category", link, "name" to "android.intent.category.DEFAULT")
+            element("data", link, "scheme" to "combined-client", "host" to "switch")
+            if (launcherIcon.value == true) {
+                val filter = element("intent-filter", activity)
+                element("action", filter, "name" to "android.intent.action.MAIN")
+                element("category", filter, "name" to "android.intent.category.LAUNCHER")
+            }
         }
     }
 }

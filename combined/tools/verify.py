@@ -4,8 +4,8 @@
     python3 combined/tools/verify.py [--stable 359020.apkm] [--alpha 359201.apkm] [--jobs 3]
 
 --stable is the newest build Bettercord patches, --alpha the newest that only Sunbird does. Both are
-downloaded unless given. The upstream Bettercord bundle is patched in too: what it changes must come out
-the same from the combined bundle.
+downloaded unless given. The Bettercord bundle it was built from is patched in too: what it changes must come out
+the same from the combined bundle. Bettercord for Phoenix is tried on a stand-in for Phoenix.
 """
 import argparse
 import concurrent.futures
@@ -18,6 +18,8 @@ import zipfile
 from pathlib import Path
 
 import apks
+from bettercord import bettercord_bundle
+from build import PLUGIN
 from common import COMBINED, ROOT, TOOLS, WORK, classpath, state, toolchain, upstream_bundle
 
 OUT = WORK / "verify"
@@ -57,7 +59,7 @@ def fail_unless(condition, message):
         raise SystemExit(message)
 
 
-def check_sunbird(name, apk, original, loaders):
+def check_sunbird(name, apk, original, loaders, plugin):
     with zipfile.ZipFile(apk) as patched, zipfile.ZipFile(original) as source:
         names = set(patched.namelist())
         abis = [abi for abi in LOADERS if f"lib/{abi}/libapp.so" in names]
@@ -72,16 +74,26 @@ def check_sunbird(name, apk, original, loaders):
                         f"{name}: {abi}/libapp.so should differ from Discord's only in its liblog.so dependency")
             fail_unless(patched.read(f"lib/{abi}/libplm.so") == loaders[f"loader/{loader}"], f"{name}: wrong {abi} loader")
             fail_unless(patched.read(f"lib/{abi}/libshadowhook_nothing.so") == loaders[f"loader/{probe}"], f"{name}: wrong {abi} probe")
-            fail_unless(patched.read(f"lib/{abi}/libplm.plugins.so") == b"{}", f"{name}: wrong {abi} plugin bundle")
+            fail_unless(patched.read(f"lib/{abi}/libplm.plugins.so") == plugin, f"{name}: wrong {abi} plugin bundle")
         manifest = patched.read("AndroidManifest.xml")
-        for text in ("app.combined.client.ClientSwitchActivity", ":client_switch", "app.combined.client.default"):
+        for text in ("app.combined.client.ClientSwitchActivity", "combined-client", ":client_switch", "app.combined.client.default"):
             fail_unless(text.encode() in manifest or text.encode("utf-16-le") in manifest, f"{name}: {text} missing from the manifest")
     checked = subprocess.run(["java", "-cp", str(TOOLS / "morphe.jar"), str(COMBINED / "tools/CheckApk.java"), str(apk)],
                              check=True, capture_output=True, text=True).stdout.split("\n")
     launchers = [line for line in checked if line.startswith("launcher ")]
     fail_unless(len(launchers) == 1 and launchers[0].endswith("default=auto returns=true"), f"{name}: launcher not patched: {checked}")
-    fail_unless("switch classes true true" in checked, f"{name}: switch classes missing: {checked}")
+    fail_unless("switch classes true true true" in checked, f"{name}: switch classes missing: {checked}")
     return abis
+
+
+def check_plugin():
+    """Runs Bettercord for Phoenix against a stand-in for Phoenix: every feature, then every control on every page."""
+    built = WORK / "build/plugins.json"
+    for name, *arguments in (("phoenix_features.cjs",), ("phoenix_settings.cjs", WORK / "build/settings.json")):
+        result = subprocess.run(["node", str(COMBINED / "tests" / name), str(built), *map(str, arguments)],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+        fail_unless(result.returncode == 0, f"{name} failed:\n{result.stdout[-4000:]}")
+        print(f"{name}: {result.stdout.strip().splitlines()[-1]}", flush=True)
 
 
 def digests(apk):
@@ -99,9 +111,12 @@ def main():
     pins = state()
     toolchain()
     bundle = WORK / "build" / f"patches-{pins['version']}.mpp"
-    bettercord = upstream_bundle("bettercord", pins["bettercord"])
+    bettercord = bettercord_bundle(pins)
     with zipfile.ZipFile(upstream_bundle("sunbird", pins["sunbird"])) as archive:
         loaders = {name: archive.read(name) for name in archive.namelist() if name.startswith("loader/")}
+    with zipfile.ZipFile(bundle) as archive:
+        plugin = archive.read(PLUGIN)
+    fail_unless(list(json.loads(plugin)) == ["Bettercord"], "The plugin for Phoenix is missing")
     listed = json.loads((ROOT / "patches-list.json").read_text(encoding="utf-8"))["patches"]
     ours = {"Sunbird", "Client switcher"}
     targets = {entry["name"]: {apks.version_code(target["version"]) for package in entry["compatiblePackages"]
@@ -116,13 +131,14 @@ def main():
     options.stable = options.stable or apks.fetch(stable)
     options.alpha = options.alpha or (apks.fetch(max(own)) if own else None)
     print(f"Discord {stable}: {len(every)} patches, {len(defaults)} on by default", flush=True)
+    check_plugin()
     if OUT.exists():
         shutil.rmtree(OUT)
 
     runs = {
         "everything": (bundle, options.stable, every),
         "defaults": (bundle, options.stable, ()),
-        "bettercord-upstream": (bettercord, options.stable, [name for name in every if name not in ours]),
+        "bettercord-only": (bettercord, options.stable, [name for name in every if name not in ours]),
     }
     if options.alpha:
         runs["sunbird-alpha"] = (bundle, options.alpha, ())
@@ -136,22 +152,22 @@ def main():
     fail_unless(applied["everything"] == set(every), f"everything: not applied: {set(every) - applied['everything']}")
     fail_unless((ours <= applied["defaults"]) == shared, "defaults: Sunbird is applied where it shouldn't be, or missing")
     fail_unless(applied["defaults"] <= defaults, f"defaults: unexpected {applied['defaults'] - defaults}")
-    fail_unless(applied["bettercord-upstream"] == set(every) - ours, "bettercord-upstream: patches differ")
+    fail_unless(applied["bettercord-only"] == set(every) - ours, "bettercord-only: patches differ")
 
     for name in runs:
         if ours <= applied[name]:
-            abis = check_sunbird(name, results[name][0], runs[name][1], loaders)
-            print(f"{name}: Sunbird's loader and the client switch are in place for {', '.join(abis)}", flush=True)
+            abis = check_sunbird(name, results[name][0], runs[name][1], loaders, plugin)
+            print(f"{name}: Sunbird's loader, Bettercord for Phoenix and the client switch are in place for {', '.join(abis)}", flush=True)
     if options.alpha:
         fail_unless(applied["sunbird-alpha"] == ours, f"sunbird-alpha: applied {applied['sunbird-alpha']}")
 
-    combined, upstream = digests(results["everything"][0]), digests(results["bettercord-upstream"][0])
+    combined, upstream = digests(results["everything"][0]), digests(results["bettercord-only"][0])
     fail_unless("assets/bettercord/injection.json" in combined, "everything: Bettercord's runtime is missing")
-    fail_unless(combined[JS_BUNDLE] == upstream[JS_BUNDLE], "Bettercord's JavaScript differs from upstream's")
+    fail_unless(combined[JS_BUNDLE] == upstream[JS_BUNDLE], "Bettercord's JavaScript differs from what it was built with")
     different = {name for name in combined.keys() | upstream.keys() if combined.get(name) != upstream.get(name)}
     unexpected = sorted(name for name in different if not SUNBIRD_CHANGES.fullmatch(name))
     fail_unless(not unexpected, f"Differs from Bettercord's own output: {unexpected[:20]}")
-    print(f"Bettercord parity: {len(combined) - len(different)} of {len(combined)} files identical to upstream's output, "
+    print(f"Bettercord parity: {len(combined) - len(different)} of {len(combined)} files identical to its own output, "
           f"JavaScript included; the rest are Sunbird's and the switcher's")
 
 

@@ -26,7 +26,7 @@ jobs:
   # Runs upstream code, so it gets neither the signing key nor write access.
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     outputs:
       release: ${{ steps.result.outputs.release }}
     env:
@@ -49,6 +49,7 @@ jobs:
           path: |
             work/combined/tools
             work/combined/upstream
+            work/combined/port/tree/work/tools
           key: tools-${{ hashFiles('combined/tools/common.py', 'combined/upstreams.json') }}
           restore-keys: tools-
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

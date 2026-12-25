@@ -1,24 +1,36 @@
 #!/usr/bin/env python3
-"""Builds the combined bundle: Bettercord's released patches, Sunbird's patch and the client switcher.
+"""Builds the combined bundle: Bettercord's patches, Sunbird's patch, Bettercord for Phoenix and the client switcher.
 
     python3 combined/tools/build.py
 
-- Bettercord's classes and resources come unchanged from its signed release.
-- Sunbird's patch is compiled from `sunbird/`, with its loaders from its signed release. Two things differ
-  from upstream: the patch also accepts Bettercord's Discord version if compat.py found that it works there, and `combined/patches/LauncherPatch.kt`
-  replaces the patch that always starts Phoenix.
+- Bettercord's patches are built from its release's sources, moved to a newer Discord build if needed and with
+  the client switch in their settings (see bettercord.py).
+- Bettercord for Phoenix (`combined/phoenix/`) is a Sunbird plugin made from those same sources.
+- Sunbird's patch is compiled from `sunbird/`, with its loaders from its signed release. Three things
+  differ from upstream: the patch also accepts Bettercord's Discord version if compat.py found that it works
+  there, it brings Bettercord for Phoenix along, and `combined/patches/LauncherPatch.kt` replaces the patch that
+  always starts Phoenix.
 """
 import json
 import os
+import re
 import shutil
+import subprocess
 import zipfile
 from datetime import datetime, timezone
 
+import apks
+from bettercord import TREE, base_apk, bettercord_bundle
 from common import COMBINED, REPO, ROOT, TOOLS, WORK, classpath, run, sha256, signing, state, toolchain, upstream_bundle
 
 BUILD = WORK / "build"
 SUNBIRD = ROOT / "sunbird/patches/src/main/kotlin"
 SUNBIRD_PATCHES = SUNBIRD / "tools/sunbird/patches"
+PLUGIN = "plugins/bettercord-phoenix.json"
+# Sunbird's patch starts without plugins.
+NO_PLUGINS = '"{}".toByteArray()'
+WITH_PLUGIN = f"""(object {{}}.javaClass.getResourceAsStream("/{PLUGIN}")?.readBytes()
+                    ?: throw PatchException("Missing plugin resource {PLUGIN}."))"""
 WITH_TARGETS = """
 private fun withBettercordTargets(vararg own: AppTarget) =
     (app.bettercord.patches.discord.targets + own).distinctBy { it.version }
@@ -32,11 +44,11 @@ def kotlinc(sources, output, *libraries, friend=None):
         *friends, *sources, "-d", output)
 
 
-def d8(output, *inputs, libraries=()):
+def d8(output, *inputs, libraries=(), min_api=26):
     output.mkdir(parents=True)
     extra = [arg for library in libraries for arg in ("--classpath", library)]
     # This R8 can't read Kotlin 2.4 metadata and warns about every class, so its output is only shown on failure.
-    result = run("java", "-Xmx1g", "-cp", TOOLS / "r8.jar", "com.android.tools.r8.D8", "--release", "--min-api", "26",
+    result = run("java", "-Xmx1g", "-cp", TOOLS / "r8.jar", "com.android.tools.r8.D8", "--release", "--min-api", min_api,
                  "--lib", TOOLS / "android.jar", *extra, "--output", output, *inputs,
                  check=False, capture_output=True, text=True)
     if result.returncode:
@@ -52,11 +64,30 @@ def switch_extension():
     classes.mkdir()
     run("javac", "--release", "11", "-Xlint:-options", "-cp", TOOLS / "android.jar", "-d", classes,
         *sorted((COMBINED / "extension").rglob("*.java")))
-    return d8(BUILD / "switch-dex", *sorted(classes.rglob("*.class")))
+    return d8(BUILD / "switch-dex", *sorted(classes.rglob("*.class")), min_api=24)  # Discord's own minimum
+
+
+def phoenix_plugin(pins):
+    """Bettercord as a plugin for Sunbird, from the sources that the classic client's patches were just built from."""
+    own = re.findall(r'AppTarget\(version = "([^"]+)"', (SUNBIRD_PATCHES / "Constants.kt").read_text(encoding="utf-8"))
+    builds = [pins["discord"], *sorted({apks.version_code(version) for version in own} - {pins["discord"]})]
+    names = []
+    for code in builds:
+        listed = run("java", "-cp", TOOLS / "morphe.jar", COMBINED / "tools/HostNames.java", base_apk(code), stdout=subprocess.PIPE, text=True).stdout
+        (BUILD / f"host-{code}.txt").write_text(listed, encoding="utf-8", newline="\n")
+        names.append(f"{apks.version_name(code)}={BUILD / f'host-{code}.txt'}")
+    spec, target = BUILD / "settings.json", BUILD / "plugins.json"
+    run("node", COMBINED / "phoenix/extract.cjs", TREE / "patches/src/main/resources/bettercord/bootstrap.js",
+        TREE / "patches/src/main/kotlin/app/bettercord/patches/DiscordPatches.kt", spec)
+    bettercord = pins["bettercord"]
+    # Translations are downloaded from the release the settings are from.
+    packs = f"https://raw.githubusercontent.com/{bettercord['repo']}/{bettercord['commit']}/patches/src/main/resources/bettercord/i18n/"
+    run("node", COMBINED / "phoenix/bundle.cjs", TREE, spec, ",".join(names), packs, pins["version"], target)
+    return target.read_bytes()
 
 
 def sunbird_sources(pin):
-    """Sunbird's own sources, but for its launcher patch and with Bettercord's Discord version added."""
+    """Sunbird's own sources, but for its launcher patch, with Bettercord's Discord version and plugin added."""
     launcher = SUNBIRD_PATCHES / "LauncherPatch.kt"
     if sha256(launcher) != pin["replaced_launcher_patch"]:
         raise SystemExit("Sunbird changed LauncherPatch.kt. Carry the change over to combined/patches/LauncherPatch.kt, "
@@ -66,6 +97,11 @@ def sunbird_sources(pin):
     for source in SUNBIRD_PATCHES.glob("*.kt"):
         if source != launcher:
             shutil.copy(source, folder)
+    inject = folder / "InjectLoaderPatch.kt"
+    text = inject.read_text(encoding="utf-8")
+    if text.count(NO_PLUGINS) != 1:
+        raise SystemExit("Sunbird's InjectLoaderPatch.kt no longer writes one empty plugin list")
+    inject.write_text(text.replace(NO_PLUGINS, WITH_PLUGIN), encoding="utf-8", newline="\n")
     if pin["bettercord_builds"]["works"]:
         constants = folder / "Constants.kt"
         text = constants.read_text(encoding="utf-8")
@@ -91,7 +127,7 @@ def manifest(version, bettercord):
     return ("\r\n".join(lines) + "\r\n\r\n").encode()
 
 
-def assemble(target, version, bettercord_path, sunbird_path, sunbird_classes, extension):
+def assemble(target, version, bettercord_path, sunbird_path, sunbird_classes, extension, plugin):
     with zipfile.ZipFile(bettercord_path) as bettercord, zipfile.ZipFile(sunbird_path) as sunbird, \
             zipfile.ZipFile(sunbird_classes) as compiled:
         entries = {"META-INF/MANIFEST.MF": manifest(version, bettercord)}
@@ -113,6 +149,7 @@ def assemble(target, version, bettercord_path, sunbird_path, sunbird_classes, ex
         for name in loaders:
             add(name, sunbird.read(name))
         add("extensions/client-switch.mpe", extension)
+        add(PLUGIN, plugin)
 
         classes = BUILD / "all-classes.jar"
         with zipfile.ZipFile(classes, "w") as out:
@@ -175,17 +212,17 @@ def main():
     pins = state()
     version = pins["version"]
     toolchain()
-    bettercord = upstream_bundle("bettercord", pins["bettercord"])
+    bettercord = bettercord_bundle(pins)
     sunbird = upstream_bundle("sunbird", pins["sunbird"])
     if BUILD.exists():
         shutil.rmtree(BUILD)
     BUILD.mkdir(parents=True)
 
-    extension = switch_extension()
+    extension, plugin = switch_extension(), phoenix_plugin(pins)
     sunbird_classes = BUILD / "sunbird.jar"
     kotlinc(sunbird_sources(pins["sunbird"]), sunbird_classes, TOOLS / "morphe.jar", bettercord, friend=bettercord)
     bundle = BUILD / f"patches-{version}.mpp"
-    assemble(bundle, version, bettercord, sunbird, sunbird_classes, extension)
+    assemble(bundle, version, bettercord, sunbird, sunbird_classes, extension, plugin)
     patches = write_patch_list(bundle)
     write_metadata(version, bundle.name)
 

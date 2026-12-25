@@ -18,6 +18,12 @@ def version_code(version):
     return int(match[1]) * 1000 + CHANNELS[match[3]] * 100 + int(match[2])
 
 
+def version_name(code):
+    """The reverse of version_code."""
+    channel = {number: name for name, number in CHANNELS.items()}[code // 100 % 10]
+    return f"{code // 1000}.{code % 100} - {channel}"
+
+
 def fetch(code):
     target = WORK / "apks" / f"{code}.apkm"
     if target.is_file():

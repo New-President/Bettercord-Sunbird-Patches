@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Takes over new upstream releases: sources, pins, changelog and metadata, then builds and verifies the bundle.
+"""Takes over new upstream releases and Discord's newest Stable build: sources, pins, changelog and metadata, then
+builds and verifies the bundle.
 
     python3 combined/tools/sync.py [--recheck]
 
 Each new version is one commit on top of HEAD that replaces the upstream-owned files with the release's.
-If the newest releases don't work together, it tries each upstream on its own, so that one can't hold back
-the other. What failed ends up in work/combined/sync-failure.md. Needs a clean working tree.
+If the newest releases don't work together, it tries them without the new Discord build, then each on its own,
+so that one can't hold back the others. A Discord build that Sunbird's loader doesn't fit yet waits until it does. What failed ends up in work/combined/sync-failure.md. Needs a clean working tree.
 """
 import argparse
 import json
@@ -18,6 +19,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 import apks
+from bettercord import patched_build
 from common import COMBINED, REPO, ROOT, STATE, WORK, state, upstream_bundle
 
 # Everything else in the repository belongs to Bettercord, and follows its releases.
@@ -27,6 +29,7 @@ OURS = [
 ]
 GENERATED = ["CHANGELOG.md", "PATCHES.md", "patches-list.json", "patches-bundle.json", "combined/upstreams.json"]
 NAMES = {"bettercord": "Bettercord", "sunbird": "Sunbird"}
+BUILDS = "https://tracker.vendetta.rocks/tracker/index"
 FAILURE = WORK / "sync-failure.md"
 
 
@@ -65,6 +68,27 @@ def newest(pin, releases):
         if key > best and digest.startswith("sha256:"):
             best, found = key, {"tag": release["tag_name"], "asset": bundles[0]["name"], "sha256": digest[7:]}
     return found
+
+
+def newest_discord(current):
+    """Discord's newest Stable build, or None if `current` is that or newer."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(BUILDS, headers={"User-Agent": "combined-patches-sync"}), timeout=60) as response:
+            code = json.load(response)["latest"]["stable"]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"::warning::Can't look up Discord's newest build: {error}")
+        return None
+    return code if isinstance(code, int) and code > current else None
+
+
+def title_of(chosen):
+    return [f"Discord {apks.version_name(pin)}" if name == "discord" else f"{NAMES[name]} {pin['tag']}" for name, pin in chosen.items()]
+
+
+def attempts(found):
+    """What to try, most wanted first: everything, everything but Discord's build, then each alone."""
+    tries = [found, {name: pin for name, pin in found.items() if name != "discord"}, *({name: pin} for name, pin in found.items())]
+    return [chosen for index, chosen in enumerate(tries) if chosen and chosen not in tries[:index]]
 
 
 def is_released(version):
@@ -109,14 +133,16 @@ def changelog_entry(version, before, after, targets):
             support.append(f"* **Discord - Sunbird:** Not found on 32-bit phones: {', '.join(gap.split(': ', 1)[1] for gap in builds['gaps'])}")
     if support:
         lines += ["### 🚀 Updated App Support", "", *support, ""]
-    lines += ["### 🔄 Upstream updates", ""]
+    updates = []
     for name, title in NAMES.items():
         old, new = before[name], after[name]
         if old["tag"] != new["tag"]:
             url = f"https://github.com/{new['repo']}"
-            lines.append(f"* **Discord - {title}:** [{new['tag']}]({url}/releases/tag/{new['tag']}) "
+            updates.append(f"* **Discord - {title}:** [{new['tag']}]({url}/releases/tag/{new['tag']}) "
                          f"([changes]({url}/compare/{old['tag']}...{new['tag']}))")
-    return "\n".join(lines) + "\n\n"
+    if updates:
+        lines += ["### 🔄 Upstream updates", "", *updates, ""]
+    return "\n".join(lines) + "\n"
 
 
 def tool(name, *args):
@@ -167,17 +193,22 @@ def save(pins):
 def update(chosen, recheck):
     """Commits, builds and verifies the version with the `chosen` upstream releases."""
     before, pins = state(), state()
+    title = ", ".join(title_of(chosen)) or "Sunbird compatibility"
+    chosen = dict(chosen)
+    wanted = chosen.pop("discord", None)
     for name, pin in chosen.items():
         pins[name].update(pin)
         upstream_bundle(name, pins[name])  # Checks the digest and the author's signature.
     for name, pin in chosen.items():
         take_over(name, fetch_tag(pins[name]["repo"], pin["tag"]))
     pins["version"] = next_version(before["version"])
-    title = ", ".join(f"{NAMES[name]} {pin['tag']}" for name, pin in chosen.items()) or "Sunbird compatibility"
-    git("commit", "-qm", f"chore(sync): {title}")
+    git("commit", "-q", "--allow-empty", "-m", f"chore(sync): {title}")
     # The index held the new files only, so this writes them and the clean removes those that are gone.
     git("reset", "-q", "--hard")
     git("clean", "-fdq")
+
+    # A Bettercord release can be ahead of the Stable build. Its patches only ever move forward.
+    pins["discord"] = max(wanted or before["discord"], patched_build(ROOT))
 
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     old_targets = current_targets()
@@ -189,6 +220,8 @@ def update(chosen, recheck):
 
     build()
     changed = check_compatibility(pins, current_targets(), recheck)
+    if wanted == pins["discord"] and not pins["sunbird"]["bettercord_builds"]["works"]:
+        raise SystemExit(f"Sunbird's loader doesn't fit Discord {apks.version_name(wanted)} yet: {pins['sunbird']['bettercord_builds']['gaps']}")
     if changed or current_targets() != old_targets:
         save(pins)
         tool("build.py")  # Whether Sunbird covers Bettercord's build is part of its patch.
@@ -215,15 +248,18 @@ def main():
     for name in NAMES:
         print(f"{NAMES[name]}: {pins[name]['tag']} -> {found[name]['tag'] if name in found else 'up to date'}", flush=True)
 
+    if build := newest_discord(pins["discord"]):
+        found["discord"] = build
+    print(f"Discord: {pins['discord']} -> {found.get('discord', 'up to date')}", flush=True)
+
     failures = []
     if found:
-        attempts = [found] + ([{name: pin} for name, pin in found.items()] if len(found) > 1 else [])
-        for chosen in attempts:
+        for chosen in attempts(found):
             try:
                 update(chosen, options.recheck)
                 break
             except (SystemExit, Exception) as error:  # Whatever went wrong, the other upstream gets its turn.
-                title = " and ".join(f"{NAMES[name]} {pin['tag']}" for name, pin in chosen.items())
+                title = " and ".join(title_of(chosen))
                 print(f"::error::{title} can't be taken over")
                 print(error, flush=True)
                 failures.append(f"### {title}\n\n```\n{str(error).replace('```', '')[-6000:]}\n```\n")
