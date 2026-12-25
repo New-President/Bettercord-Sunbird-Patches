@@ -24,6 +24,9 @@ An unofficial fork. Neither project is involved in it, so report problems with t
    https://raw.githubusercontent.com/New-President/Bettercord-Sunbird-Patches/main/patches-bundle.json
    ```
 
+   Or open [this add-source link](https://morphe.software/add-source?github=New-President/Bettercord-Sunbird-Patches&name=Bettercord%20%2B%20Sunbird)
+   on your phone with the manager.
+
 2. Get the Discord version that [PATCHES.md](../PATCHES.md) lists as a bundle (`.apkm`) from APKMirror. Both projects patch the
    Stable one.
 3. Patch it with the default selection, or pick patches yourself, then install the result.
