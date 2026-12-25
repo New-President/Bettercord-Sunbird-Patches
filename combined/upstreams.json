@@ -1,0 +1,27 @@
+{
+  "version": "1.0.0",
+  "bettercord": {
+    "repo": "Kevz-ozz/Bettercord-Patches",
+    "tag": "v0.0.14-beta.5",
+    "asset": "patches-0.0.14-beta.5.mpp",
+    "sha256": "a45cfbb600ef10353d46dd3e94f3de7f5965c067b8de2b5715b65b8646e85040",
+    "public_key": "hLEDBlbe+JmXlILa9MIx6xLppcf9u8Ck1BuWNA0ehlE=",
+    "prereleases": true
+  },
+  "sunbird": {
+    "repo": "sunbird-tools/morphe-patches",
+    "tag": "v0.1.8",
+    "asset": "patches-0.1.8.mpp",
+    "sha256": "8e2b214ee39c81f29cc2f64a6245eb25bc68d9682afd7b40ca8f364cc02ed0ad",
+    "public_key": "O5jenkPPEogFz8vsQIjy77oTcNbem5jymeq5JXHU/68=",
+    "replaced_launcher_patch": "875c86ce1dd68603ae84705d2dff79d6e3d32b7aa58359b588a94c457fd6b2a5",
+    "prereleases": false,
+    "bettercord_builds": {
+      "checked": "2026.12.21.2130-8e0c24c29 on 359020",
+      "works": true,
+      "gaps": [
+        "359020 armeabi-v7a: staff flag"
+      ]
+    }
+  }
+}

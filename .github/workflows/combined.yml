@@ -1,0 +1,152 @@
+name: Build, sync and release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: [".github/README.md"]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      recheck:
+        description: Check Sunbird against Bettercord's Discord build again
+        type: boolean
+        default: false
+
+concurrency:
+  group: combined-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Runs upstream code, so it gets neither the signing key nor write access.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      release: ${{ steps.result.outputs.release }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SYNC: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            work/combined/tools
+            work/combined/upstream
+          key: tools-${{ hashFiles('combined/tools/common.py', 'combined/upstreams.json') }}
+          restore-keys: tools-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: work/combined/apks/*.apkm
+          key: apks-${{ hashFiles('patches-list.json') }}
+      - run: python3 -m unittest discover -s combined/tests
+
+      - name: Build and verify
+        if: env.SYNC == 'false'
+        run: |
+          python3 combined/tools/build.py
+          git diff --exit-code || { echo "::error::Run combined/tools/build.py and commit what it generates"; exit 1; }
+          python3 combined/tools/verify.py
+      - name: Take over upstream releases
+        if: env.SYNC == 'true'
+        env:
+          RECHECK: ${{ inputs.recheck && '--recheck' || '' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 combined/tools/sync.py $RECHECK
+
+      - name: Collect the result
+        id: result
+        run: |
+          mkdir out
+          version=$(jq -r .version combined/upstreams.json)
+          if [ -f work/combined/sync-failure.md ]; then cp work/combined/sync-failure.md out/; fi
+          bundle="work/combined/build/patches-$version.mpp"
+          if [ "$GITHUB_REF" = refs/heads/main ] && [ -f "$bundle" ] &&
+             ! gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            cp "$bundle" out/
+            if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then git bundle create -q out/commits.bundle "$GITHUB_SHA..HEAD"; fi
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+          ls -l out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: result
+          path: out
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: needs.build.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: result
+          path: work/result
+      - run: python3 combined/tools/release.py work/result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+
+  report:
+    needs: [build, publish]
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: result
+          path: result
+      - name: Open an issue if something failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FAILED: ${{ contains(needs.*.result, 'failure') }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -f result/sync-failure.md ]; then
+            title="Can't take over $(sed -n '1s/^### //p' result/sync-failure.md)"
+          elif [ "$FAILED" = true ]; then
+            title="The upstream sync failed"
+          else
+            exit 0
+          fi
+          { echo "The failed update wasn't published. [Log]($RUN)"; echo; cat result/sync-failure.md 2> /dev/null || true; } > body.md
+          if gh issue list --state open --limit 200 --json title --jq '.[].title' | grep -Fxq -- "$title"; then
+            echo "Already reported: $title"
+          else
+            gh issue create --title "$title" --body-file body.md
+          fi
