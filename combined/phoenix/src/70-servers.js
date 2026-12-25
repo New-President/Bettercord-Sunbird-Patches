@@ -136,7 +136,7 @@ feature("voiceLogger", {live:true, skip:r => r.type === "info", page() { return 
 
 const awake = {on:false};
 function keepAwake(on) { if (awake.on !== on && (on ? call("ScreenWakeLock.request", {key:"bettercord"}) : call("ScreenWakeLock.release", {key:"bettercord"}))) awake.on = on; }
-feature("keepScreenAwake", {live:true, start() {
+feature("keepScreenAwake", {live:true, skip:r => r.type === "note" && /^Idle/.test(r.text || ""), start() {
     const check = () => keepAwake(!!voice.mine && (!!read("keepScreenAwakeVoice") || !!read("keepScreenAwakeVideo") && Array.from(voice.channels.values()).some(v => v.channel === voice.mine.channel && v.video)));
     voice.seen.add({run:check}); check();
     track(() => keepAwake(false));
@@ -151,7 +151,7 @@ feature("callVibration", {live:true, actions:{"Test vibration pattern":() => pul
     }});
 }});
 
-feature("autoMuteNewGuilds", {live:true, start() {
+feature("autoMuteNewGuilds", {live:true, skip:r => r.type === "note" && /^0 /.test(r.text || ""), start() {
     const known = new Set();
     let ready = false;
     after("servers", cached.guilds().then(all => { all.forEach(g => known.add(g.id || g.properties.id)); ready = true; }));

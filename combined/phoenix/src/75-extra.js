@@ -252,7 +252,7 @@ function skipBox(name, on) {
 feature("alwaysTrust", {live:true, start() { skipBox("masked-link", () => read("alwaysTrustLinks")); skipBox("dangerous-file", () => read("alwaysTrustFiles")); }});
 
 // ---- Already so in Phoenix ----
-feature("persistentDrafts", {part:"Phoenix keeps unsent messages by itself, also after a restart"});
+feature("persistentDrafts", {skip:r => r.type === "note", part:"Phoenix keeps unsent messages by itself, also after a restart"});
 feature("noAutoEmoji", {part:"Phoenix never changes what you type"});
 
 // ---- Pictures as they were uploaded ----

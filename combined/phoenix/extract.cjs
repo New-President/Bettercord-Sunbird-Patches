@@ -11,7 +11,8 @@
 const fs = require("node:fs");
 const vm = require("node:vm");
 // Some pages show the time or something random. The same release has to give the same settings every time.
-const NOW = Date.UTC(2026, 0, 1);
+process.env.TZ = "UTC";
+const NOW = Date.UTC(2026, 0, 1, 12);
 class StillDate extends Date { constructor(...given) { super(...(given.length ? given : [NOW])); } static now() { return NOW; } }
 const StillMath = Object.create(Math, {random:{value:() => 0.5}});
 

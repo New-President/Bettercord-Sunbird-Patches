@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/New-President/Bettercord-Sunbird-Patches/releases/tag/v1.1.1) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **Discord - Sunbird:** Pages of Bettercord's settings in Phoenix no longer show counts that never change, like "0 new servers muted this session"
+
 ## [1.1.0](https://github.com/New-President/Bettercord-Sunbird-Patches/releases/tag/v1.1.0) (2026-12-25)
 
 ### 🚀 Updated App Support

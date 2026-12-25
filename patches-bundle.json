@@ -1,9 +1,9 @@
 {
-  "created_at": "2026-12-25T07:07:52",
-  "description": "### 🚀 Updated App Support\n\n* **Discord:** Bettercord and Sunbird both patch 359.24 - Stable, the newest Stable build. Sunbird alone also patches the Alpha it targets upstream\n\n### ✨ New Features\n\n* **Discord - Sunbird:** Bettercord now runs in Phoenix too. 146 of its 180 features work there, with their settings, under Bettercord in Discord's settings. The other 34 say there why they need the classic client\n* **Discord - Client switcher:** Switch client is in Bettercord's settings in both clients, and in the menu when Discord's icon is held. The second icon is gone. The *Separate icon* option of the patch brings it back\n* **Discord - Client switcher:** Both clients share one set of Bettercord settings, themes and saved data\n\n### 🐛 Bug Fixes\n\n* **Discord - Bettercord:** Saving a bookmark no longer overwrites the on/off switch of *Local bookmarks* in the settings file",
-  "download_url": "https://github.com/New-President/Bettercord-Sunbird-Patches/releases/download/v1.1.0/patches-1.1.0.mpp",
-  "page_url": "https://github.com/New-President/Bettercord-Sunbird-Patches/releases/tag/v1.1.0",
+  "created_at": "2026-12-25T14:42:34",
+  "description": "### 🐛 Bug Fixes\n\n* **Discord - Sunbird:** Pages of Bettercord's settings in Phoenix no longer show counts that never change, like \"0 new servers muted this session\"",
+  "download_url": "https://github.com/New-President/Bettercord-Sunbird-Patches/releases/download/v1.1.1/patches-1.1.1.mpp",
+  "page_url": "https://github.com/New-President/Bettercord-Sunbird-Patches/releases/tag/v1.1.1",
   "public_key": "DzH9evkI9PXLwwarG53sALWQqLfnBysrUauCrSW3j0M=",
   "signature_download_url": "",
-  "version": "1.1.0"
+  "version": "1.1.1"
 }
