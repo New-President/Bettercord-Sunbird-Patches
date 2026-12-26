@@ -145,7 +145,6 @@ public final class Incoming {
     /** Must never throw, and must be quick for everything that isn't changed. */
     public static byte[] frame(byte[] frame) {
         try {
-            Trace_.see(frame);
             if (frame == null || frame.length < 16 || frame[0] != EVENT) return frame;
             JSONObject files = picked, voiceRule = voice;
             if (answers.isEmpty() && files == null && voiceRule == null) return frame;

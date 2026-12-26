@@ -45,10 +45,6 @@ final class Commands {
                 return voice(context, asked.optString("action"));
             case "picture":
                 return picture(asked.getString("url"), asked.optBoolean("keep"));
-            case "engine":
-                return said.put("said", asked.has("conn") ? Engine.call(asked.getLong("conn"), asked.getString("op")) : Engine.call(asked.getString("op")));
-            case "trace":
-                return Trace_.take(asked);
             case "open":
                 // Asked for this app by name: with another Discord on the phone, Android would ask which one is meant.
                 context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(asked.getString("url"))).setPackage(context.getPackageName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

@@ -88,7 +88,6 @@ public final class Gateway {
         hooked = true;
         Picks.from(from);
         try {
-            Trace_.see(frame);
             if (frame == null || frame.length < HEADER || frame[0] != CALL) return frame;
             int arguments = ByteBuffer.wrap(frame).order(ByteOrder.LITTLE_ENDIAN).getInt(12);
             int start = HEADER + arguments;

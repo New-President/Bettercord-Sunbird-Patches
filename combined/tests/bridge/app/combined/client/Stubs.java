@@ -21,10 +21,6 @@ final class Picks {
     static List<Class<?>> owners() { return list; }
 }
 
-final class Trace_ {
-    static void see(byte[] frame) {}
-}
-
 final class Classic {
     static JSONObject editResult = new JSONObject();
     static JSONObject shrinkResult = new JSONObject();
