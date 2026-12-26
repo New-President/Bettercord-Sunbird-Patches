@@ -83,6 +83,9 @@ def check_sunbird(name, apk, original, loaders, plugin):
     launchers = [line for line in checked if line.startswith("launcher ")]
     fail_unless(len(launchers) == 1 and launchers[0].endswith("default=auto returns=true"), f"{name}: launcher not patched: {checked}")
     fail_unless("switch classes true true true" in checked, f"{name}: switch classes missing: {checked}")
+    hooks = next((set(line.split()[1:]) for line in checked if line.startswith("hooks ")), set())
+    expected_hooks = {"audio", "engine", "gateway", "incoming", "looks-bitmap", "looks-open", "looks-view"}
+    fail_unless(expected_hooks <= hooks, f"{name}: missing hooks {sorted(expected_hooks - hooks)} (found {sorted(hooks)})")
     return abis
 
 

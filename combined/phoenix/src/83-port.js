@@ -210,7 +210,7 @@ async function cloneExpression(message) {
     }});
 }
 feature("cloneExpressions", {part:"In the message menu. Discord's own animated stickers can't be copied", start() {
-    messageAction({label:"Add to a server", icon:ICON("emoji"), order:45, visible:m => copiesIn(m).length > 0, run:cloneExpression});
+    messageAction({label:"Add to a server", icon:ICON("reaction"), order:45, visible:m => copiesIn(m).length > 0, run:cloneExpression});
 }});
 
 // ---- Onboarding ----
@@ -297,7 +297,7 @@ feature("backgroundMedia", {live:true, part:"From the next start of Discord, wit
 
 // ---- What Sunbird and Phoenix bring themselves ----
 feature("customAddons", {part:"As Sunbird's plugins, written for the new client", skip:() => true, page:() => [small(tr("Sunbird has a plugin loader of its own: Settings, Sunbird, Plugins. It installs plugins from a link or a file and pauses them when Discord doesn't start. Add-ons written for the classic client don't run here."), {fontSize:14, lineHeight:19})]});
-feature("accountSwitcher", {part:"With Discord's own switcher: hold your picture on the bar with your name", skip:() => true, page:() => [small(tr("The new client keeps several accounts itself, and tells you which one a notification is for. Your accounts there are its own: sign in once in each client."), {fontSize:14, lineHeight:19})], start() {
+feature("accountSwitcher", {part:"With Discord's own switcher: hold your picture on the bar with your name", skip:r => r.key !== "accountSwitcherYouBar" && r.key !== "accountSwitcherShare", page:() => [small(tr("The new client keeps several accounts itself, and tells you which one a notification is for. Your accounts there are its own: sign in once in each client."), {fontSize:14, lineHeight:19})], start() {
     if (read("accountSwitcherYouBar")) barButton({label:"Switch accounts", icon:ICON("group"), run() { const at = ui.find(BAR_PROFILE)[0]; if (at === undefined || !ui.dispatch(at, "longPress", {})) toast("Hold your picture on the bar with your name"); }});
 }});
 const BAR_PROFILE = {exact:"you_bar_profile_button"};

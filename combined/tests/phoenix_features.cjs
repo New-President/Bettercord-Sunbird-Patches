@@ -47,10 +47,12 @@ const sqlOf = db => (query, args) => {
 const hostNumber = name => { const found = new RegExp(name.replace(".", "\\.") + '[\\\\]*":\\s*\\[(\\d+),\\s*(\\d+)').exec(CODE); assert(found, "no host number for " + name); return found.slice(1).map(Number); };
 
 // Discord with the plugin in it and some settings on. `phone:true` has host calls; without it links land in `copied`.
+const activeStates = [];
 async function run(settings, o = {}) {
     const db = world(); if (o.db) o.db(db);
-    const {state} = load(PLUGIN, {storage:Object.assign({base:settings}, o.phone && {discord:DISCORD}, o.storage), sql:sqlOf(db), api:o.api, fetch:o.fetch, here:o.here, find:o.find || (match => (match.exact || match) === "composer" ? [50] : []), node:o.node});
-    const x = {state, db, sent:state.sent, copied:state.copied, toasts:state.toasts, notes:state.notes, read:key => (state.storage.outbox || {})[key]};
+    const {state} = load(PLUGIN, {storage:Object.assign({base:settings}, o.phone && {discord:DISCORD}, o.storage), sql:sqlOf(db), api:o.api, fetch:o.fetch, bridge:o.bridge, here:o.here, find:o.find || (match => (match.exact || match) === "composer" ? [50] : []), node:o.node});
+    activeStates.push(state);
+    const x = {state, db, sent:state.sent, copied:state.copied, opened:state.opened, bridge:state.bridge, toasts:state.toasts, notes:state.notes, read:key => (state.storage.outbox || {})[key]};
     x.settle = settle; await settle(12);
     const ctxOf = m => ({message:m, messageId:m.id, channelId:m.channel_id, currentUserId:ME});
     x.menu = m => state.actions.slice().sort((a, b) => b.priority - a.priority).filter(a => !a.visible || a.visible(ctxOf(m))).map(a => a.label);
@@ -169,7 +171,7 @@ t("localEdit", async () => {
 t("localBookmarks", async () => {
     const x = await run({localBookmarks:true}), m = message(PAL, "keep me"); await x.act("Bookmark locally", m);
     const [b] = x.read("localBookmarksData"); eq([b.key, b.author, b.channelName, b.guildName, b.content], [CHAT + ":" + m.id, "PAL", "general", "Home", "keep me"]); assert.equal(x.read("localBookmarks"), undefined, "the switch stays a switch");
-    await x.hub("Bookmarks"); x.state.answers = ["Go to message"]; x.state.press("bettercord:bookmark:" + m.id); await settle(); eq(x.copied, ["discord://app/channels/" + G + "/" + CHAT + "/" + m.id]);
+    await x.hub("Bookmarks"); x.state.answers = ["Go to message"]; x.state.press("bettercord:bookmark:" + m.id); await settle(); eq(x.opened, ["discord://app/channels/" + G + "/" + CHAT + "/" + m.id]);
     await x.act("Remove bookmark", m); eq(x.read("localBookmarksData"), []);
     const old = await run({localBookmarks:true}, {storage:{base:{localBookmarks:[b]}}}); has(old.menu(m), "Remove bookmark");
 });
@@ -219,7 +221,7 @@ t("forceMobileNotifications", async () => {
     const x = await run({forceMobileNotifications:true}); x.state.gateway("messageCreate", message(PAL, "yo", {channel_id:DM, guild_id:undefined})); x.state.gateway("messageCreate", message(PAL, "chatter", {channel_id:OTHER})); x.state.gateway("callCreate", {channel_id:DM, ringing:[ME]}); await settle(); eq(x.notes.map(n => n.body).sort(), ["PAL", "yo"]);
     const y = await run({forceMobileNotifications:true, forceNotifyScope:"all_unmuted"}); y.state.gateway("messageCreate", message(PAL, "chatter", {channel_id:OTHER})); await settle(); eq(y.notes.map(n => n.body), ["chatter"]);
 });
-t("jumpToTop", async () => { const x = await run({jumpToTop:true}); x.state.header[0].onPress(); await settle(); eq(x.copied, ["discord://app/channels/" + G + "/" + CHAT + "/" + String((BigInt(CHAT) >> 22n) << 22n)]); });
+t("jumpToTop", async () => { const x = await run({jumpToTop:true}); x.state.header[0].onPress(); await settle(); eq(x.opened, ["discord://app/channels/" + G + "/" + CHAT + "/" + String((BigInt(CHAT) >> 22n) << 22n)]); });
 
 // ---- Sending ----
 t("freeNitro", async () => {
@@ -265,7 +267,7 @@ t("copyBios", async () => { const x = await run({copyBios:true}, {api:profiles})
 t("expandBios", async () => { const x = await run({expandBios:true}, {api:profiles}); has((await x.tab(PAL)).map(b => b.text), "I like maps"); });
 t("timeoutDuration", async () => { const x = await run({timeoutDuration:true}); matches((await x.header(message(STRANGER, "a")))[0], /^⏳ (1|2) h$/); eq(await x.header(message(PAL, "a")), []); });
 t("hypeSquad", async () => { const x = await run({hypeSquad:true}); x.state.answers = [0]; await x.feature("hypeSquad", "house2"); eq(x.requests(), ["POST /hypesquad/online"]); eq(x.sent[0].body, {house_id:2}); });
-t("mutualGroupDMs", async () => { const x = await run({mutualGroupDMs:true}), tab = await x.tab(PAL); eq(tab.map(b => b.title), ["Trio"]); eq(await x.tab(FOE), []); tab[0].actions[0].onPress(); eq(x.copied, ["discord://app/channels/@me/" + GROUP]); });
+t("mutualGroupDMs", async () => { const x = await run({mutualGroupDMs:true}), tab = await x.tab(PAL); eq(tab.map(b => b.title), ["Trio"]); eq(await x.tab(FOE), []); tab[0].actions[0].onPress(); await settle(); eq(x.opened, ["discord://app/channels/@me/" + GROUP]); });
 t("silentLeave", async () => { const x = await run({silentLeave:true}); assert.equal(x.state.request("DELETE", "/channels/" + GROUP).path, "/channels/" + GROUP + "?silent=true"); assert.equal(x.state.request("DELETE", "/channels/" + DM).path, "/channels/" + DM); });
 t("saveMediaAssets", async () => { const x = await run({saveMediaAssets:true}, {api:profiles}); await x.person("Save avatar or banner", PAL, "Banner", "Copy link"); matches(x.copied[0], /banners\/\d+\/flag\.png\?size=4096$/); await x.server("Save icon or banner", "Copy link"); matches(x.copied[1], /icons\/\d+\/pic\.png/); });
 t("roleMembers", async () => { const x = await run({roleMembers:true}, {api:profiles}); await x.person("Roles", PAL); matches(x.texts(), /Mods\n#FF0000/); x.state.press("bettercord:role:" + R_MOD); await settle(); matches(x.texts(), /Palster/); });
@@ -287,7 +289,7 @@ const FLAIR = {primary_guild:{tag:"ABC"}, collectibles:{nameplate:{}}, display_n
 t("cleanUsernames", async () => { const x = await run({cleanUsernames:true, cleanUsernamesTags:true, cleanUsernamesFlair:false}), m = message(PAL, "a"); Object.assign(m.author, FLAIR); const [out] = await x.open([m]); assert.equal(out.author.primary_guild, null); assert(out.author.collectibles); });
 t("localNicknames", async () => { const x = await run({localNicknames:true}); await x.person("Local nickname", PAL); await x.save("nick:" + PAL, "Buddy"); eq(JSON.parse(x.read("localNicknamesMap")), {[PAL]:"Buddy"}); eq(await x.header(message(PAL, "a")), ["“Buddy”"]); matches(await x.profile(PAL), /Nickname: Buddy/); });
 t("userTimezones", async () => { const x = await run({userTimezones:true}); await x.person("Timezone", PAL); x.state.type("pickTimezone for PAL", "tokyo"); x.state.press("bettercord:pick:Asia/Tokyo"); await settle(); eq(JSON.parse(x.read("userTimezonesMap")), {[PAL]:"Asia/Tokyo"}); const d = new Date(Date.now() + 9 * HOUR), shown = String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); has((await x.header(message(PAL, "a"))).join(), shown); });
-t("betterProfile", async () => { const x = await run({betterProfile:true}); matches(await x.profile(PAL), /Account created[\s\S]*Friends since/); await x.person("Copy ID", PAL); await x.person("Copy username", PAL); eq(x.copied, [PAL, "pal"]); await x.person("Mutual groups", PAL, "Trio"); matches(x.copied[2], new RegExp(GROUP)); });
+t("betterProfile", async () => { const x = await run({betterProfile:true}); matches(await x.profile(PAL), /Account created[\s\S]*Friends since/); await x.person("Copy ID", PAL); await x.person("Copy username", PAL); eq(x.copied, [PAL, "pal"]); await x.person("Mutual groups", PAL, "Trio"); matches(x.opened[0], new RegExp(GROUP)); });
 t("reviewDB", async () => {
     const calls = [], x = await run({reviewDB:true, reviewAuth:{account:ME, token:"T"}}, {fetch:(url, init) => { calls.push(init.method + " " + url + " " + (init.headers.authorization || "") + (init.body || "")); return {body:{success:true, reviews:[{id:1, type:0, comment:"Great", timestamp:1700000000, sender:{discordID:STRANGER, username:"s", profilePhoto:"https://p"}}]}}; }}), tab = await x.tab(PAL);
     has(tab.map(b => b.text), "Great"); matches(calls[0], /^GET https:\/\/manti\.vendicated\.dev\/api\/reviewdb\/users\/\d+\/reviews $/, "reading sends no token"); tab.find(b => b.type === "input").onSubmit("Nice"); await settle(); matches(calls.find(c => /^PUT/.test(c)), /reviews T\{"comment":"Nice"\}$/);
@@ -300,8 +302,8 @@ t("voiceLogger", async () => { const x = await run({voiceLogger:true}); joinCall
 t("keepScreenAwake", async () => { const x = await run({keepScreenAwake:true, keepScreenAwakeVoice:true}, {phone:true}); joinCall(x, ME, VOICE); eq(x.hosted("ScreenWakeLock.request"), [["bettercord"]]); joinCall(x, ME, null); assert.equal(x.hosted("ScreenWakeLock.release").length, 1); });
 t("callVibration", async () => { const x = await run({callVibration:true}, {phone:true}); joinCall(x, ME, VOICE); await settle(); eq(x.hosted("Haptics.perform"), [["impactHeavy"], ["impactHeavy"]]); joinCall(x, PAL, VOICE); await settle(); assert.equal(x.hosted("Haptics.perform").length, 4); joinCall(x, ME, null); await settle(); assert.equal(x.hosted("Haptics.perform").length, 5); });
 t("autoMuteNewGuilds", async () => { const x = await run({autoMuteNewGuilds:true, autoMuteNewGuildsMute:true, autoMuteNewGuildsEveryone:true, autoMuteNewGuildsRoles:false}), id = "100000000000000009"; x.state.gateway("guildCreate", {id, joined_at:new Date().toISOString(), properties:{id, name:"New"}}); x.state.gateway("guildCreate", {id:G, joined_at:new Date().toISOString()}); await settle(); eq(x.requests(), ["PATCH /users/@me/guilds/settings"]); const got = x.sent[0].body.guilds[id]; eq([got.muted, got.suppress_everyone, got.suppress_roles], [true, true, undefined]); });
-t("recentChannels", async () => { const x = await run({recentChannels:true}, {storage:{visited:[{id:DM, at:1}]}}); await settle(); eq(x.state.storage.visited.map(v => v.id), [CHAT, DM]); await x.hub("Recent channels & DMs"); matches(x.texts(), /#general\nHome[\s\S]*PAL\nDirect message/); await x.channel(CHAT, "Jump to previous chat"); matches(x.copied[0], new RegExp("@me/" + DM)); });
-t("favoriteChannels", async () => { const x = await run({favoriteChannels:true}); await x.channel(OTHER, "Pin or unpin as favorite"); assert.equal(x.read("favoriteChannelsList"), OTHER); await x.hub("Favorite channels"); matches(x.texts(), /#news/); x.state.press("bettercord:chat:" + OTHER); matches(x.copied[0], new RegExp(G + "/" + OTHER)); });
+t("recentChannels", async () => { const x = await run({recentChannels:true}, {storage:{visited:[{id:DM, at:1}]}}); await settle(); eq(x.state.storage.visited.map(v => v.id), [CHAT, DM]); await x.hub("Recent channels & DMs"); matches(x.texts(), /#general\nHome[\s\S]*PAL\nDirect message/); await x.channel(CHAT, "Jump to previous chat"); matches(x.opened[0], new RegExp("@me/" + DM)); });
+t("favoriteChannels", async () => { const x = await run({favoriteChannels:true}); await x.channel(OTHER, "Pin or unpin as favorite"); assert.equal(x.read("favoriteChannelsList"), OTHER); await x.hub("Favorite channels"); matches(x.texts(), /#news/); x.state.press("bettercord:chat:" + OTHER); await settle(); matches(x.opened[0], new RegExp(G + "/" + OTHER)); });
 t("unreadJump", async () => { const x = await run({unreadJump:true}, {api:(m, p) => /mentions/.test(p) ? {status:200, body:[{id:"800000000000000000", channel_id:OTHER}]} : {}}); await x.hub("Unread & mentions inbox"); matches(x.texts(), /Unread channels \(2\)[\s\S]*#news[\s\S]*@1[\s\S]*PAL/); });
 t("readAll", async () => { const x = await run({readAll:true, readAllMode:"guilds"}, {find:m => m.exact === "you_bar_notifications_button" ? [80] : [], node:id => ({id, parent:81, children:[]})}); await x.bar("Read all"); eq(x.requests(), ["POST /read-states/ack-bulk"]); has(x.sent[0].body.read_states.map(r => r.channel_id), OTHER); hasnt(x.sent[0].body.read_states.map(r => r.channel_id), DM); });
 t("permissionsViewer", async () => { const x = await run({permissionsViewer:true}, {api:profiles}); await x.person("Permissions", PAL, "Home"); matches(x.texts(), /Allowed \(4\)[\s\S]*Manage messages/); await x.channel(SECRET, "My permissions here"); assert(x.state.byId("bettercord:noVIEW_CHANNEL"), "a hidden channel can't be viewed"); });
@@ -379,7 +381,7 @@ t("serverEdit", async () => {
 t("pinDMs", async () => {
     // The list (72) with what Discord shows on top (71) and a chat (73).
     const nodes = {70:{id:70, accessibilityId:"dm.row:" + DM, parent:73, children:[], on:[]}, 71:{id:71, parent:72, children:[], on:[]}, 72:{id:72, parent:1, children:[71, 73], on:["range"]}, 73:{id:73, parent:72, children:[70], on:[]}}, x = await run({pinDMs:true}, {phone:true, find:m => m.prefix === "dm.row:" ? [70] : [], node:id => nodes[id] || null});
-    await x.channel(DM, "Pin DM to top"); await settle(); assert.equal(x.read("pinDMsList"), DM); assert.equal(x.state.mounts[0].parent, 71); const pin = x.state.mounts[0].view.children[0].children[0]; assert.equal(pin.props.accessibilityLabel, "PAL"); pin.onPress(); eq(x.hosted("Linking.openURL"), [["discord://app/channels/@me/" + DM]]);
+    await x.channel(DM, "Pin DM to top"); await settle(); assert.equal(x.read("pinDMsList"), DM); assert.equal(x.state.mounts[0].parent, 71); const pin = x.state.mounts[0].view.children[0].children[0]; assert.equal(pin.props.accessibilityLabel, "PAL"); pin.onPress(); await settle(); eq(x.opened, ["discord://app/channels/@me/" + DM]);
     nodes[72].children = [73]; x.state.event("range", {node:72}); await settle(); eq(x.state.mounts, [], "nowhere to be while scrolled down"); nodes[72].children = [71, 73]; x.state.event("range", {node:72}); await settle(); assert.equal(x.state.mounts.length, 1);
     await x.channel(DM, "Unpin DM"); await settle(); eq(x.state.mounts, []);
 });
@@ -442,10 +444,189 @@ t("openSpotifyInApp", async () => { const x = await run({openSpotifyInApp:true},
 t("callTimer", async () => { const x = await run({callTimer:true}); joinCall(x, ME, VOICE); await settle(); eq([x.state.panel.title, x.state.panel.subtitle], ["In call", "0:00 · Lounge"]); joinCall(x, ME, null); await settle(); assert.equal(x.state.panel, null); });
 t("viewRaw", async () => { const x = await run({viewRaw:true}), m = message(PAL, "a"); m.author.email = "x@example.com"; await x.act("View raw data", m); const code = x.state.pages[0].sections[1].text; matches(code, /"username": "pal"/); assert(!/example\.com/.test(code), "contact details are left out"); });
 
+// ---- Bridge, calls, files, themes & more ----
+t("fakeDeafen", async () => {
+    const actions = [], x = await run({fakeDeafen:true, fakeDeafenMuteMic:true}, {bridge:(cmd, body) => cmd === "voice" ? (body.action && actions.push(body.action), {channel_id:VOICE, guild_id:G, self_mute:false, self_deaf:false}) : undefined});
+    joinCall(x, ME, VOICE); await settle(40);
+    await x.feature("fakeDeafen", "fake-now"); await settle(40);
+    assert.equal(x.state.rules.voice.self_deaf, true); eq(actions, ["mute"]);
+    x.state.press("bettercord:fake-now"); await settle(40);
+    assert.equal(x.state.rules.voice, undefined);
+});
+t("autoVoiceMute", async () => {
+    let joined = false; const actions = [], x = await run({autoVoiceMute:true, autoVoiceMuteMic:true, autoVoiceMuteDeaf:false}, {bridge:(cmd, body) => cmd === "voice" ? (body.action && actions.push(body.action), joined ? {channel_id:VOICE, guild_id:G, self_mute:false, self_deaf:false} : {}) : undefined});
+    joined = true; joinCall(x, ME, VOICE); await settle(60); eq(actions, ["mute"]);
+});
+t("voiceSleepTimer", async () => {
+    const actions = [], x = await run({voiceSleepTimer:true, voiceSleepTimerMinutes:1}, {bridge:(cmd, body) => cmd === "voice" ? (body.action && actions.push(body.action), {channel_id:VOICE, guild_id:G}) : undefined});
+    joinCall(x, ME, VOICE); await settle(40);
+    await x.feature("voiceSleepTimer", "sleep-start"); matches(x.texts(), /Cancel active sleep timer/);
+    x.state.press("bettercord:sleep-stop"); await settle(20); matches(x.texts(), /Start sleep timer/); eq(actions, []);
+});
+t("voiceVolumeBoost", async () => {
+    let joined = false; const x = await run({voiceVolumeBoost:true, voiceVolumeBoostDefault:200, voiceVolumeBoostMax:300}, {bridge:cmd => cmd === "voice" ? (joined ? {channel_id:VOICE, guild_id:G} : {}) : undefined});
+    joined = true; joinCall(x, ME, VOICE); await settle(40);
+    assert(x.bridge.some(b => b.cmd === "phone" && b.body.boost === 2));
+});
+t("voiceOptions", async () => {
+    let joined = false; const x = await run({voiceOptions:true, voiceOptionsVolume:true, voiceOptionsVolumeLevel:80, voiceOptionsJoinSound:false, voiceOptionsLeaveSound:true, voiceOptionsSoundVolume:50}, {phone:true, bridge:cmd => cmd === "voice" ? (joined ? {channel_id:VOICE, guild_id:G} : {}) : undefined});
+    await settle(30); assert(Object.keys(x.state.rules.calls).length >= 2);
+    joined = true; joinCall(x, ME, VOICE); await settle(40);
+    assert(x.bridge.some(b => b.cmd === "phone" && b.body.volume === 0.8));
+});
+t("unlockSoundboard", async () => {
+    const x = await run({unlockSoundboard:true}, {api:(m, p) => p === "/soundboard-default-sounds" ? [{sound_id:"s1", name:"Quack", emoji_name:"🦆", volume:0.9}] : {}});
+    await x.feature("unlockSoundboard", "soundboard"); x.state.press("bettercord:pick:DEFAULT"); await settle(30);
+    x.state.press("bettercord:sound:s1"); await settle(20);
+    assert(x.bridge.some(b => b.cmd === "sound" && /soundboard-sounds\/s1$/.test(b.body.url)));
+});
+t("betterVoicePanel", async () => {
+    const x = await run({betterVoicePanel:true, fakeDeafen:true, betterVoicePanelShowDeafen:true}, {find:m => (m.exact || m) === "panel-header-right" ? [88] : []});
+    await settle(30); assert(x.state.mounts.some(m => m.parent === 88 && m.view.props.accessibilityId === "bettercord-voice"));
+});
+t("noHandsfree", async () => {
+    const x = await run({noHandsfree:true}); await settle(20);
+    assert(x.bridge.some(b => b.cmd === "phone" && b.body.bluetooth === true));
+});
+t("smoothAnimations", async () => {
+    const x = await run({smoothAnimations:true, smoothAnimationsScale:"0.5"}); await settle(20);
+    assert(x.bridge.some(b => b.cmd === "phone" && b.body.animation === 0.5));
+});
+t("startupTimings", async () => {
+    const x = await run({startupTimings:true}, {phone:true});
+    await x.feature("startupTimings"); matches(x.texts(), /100 ms[\s\S]*100 MB/);
+    x.state.press("bettercord:trim"); await settle(30); assert(x.bridge.some(b => b.cmd === "trim"));
+});
+t("customIdle", async () => {
+    const x = await run({customIdle:true, customIdleMinutes:15}); await settle(30);
+    eq(x.state.rules.presence, {idleMinutes:15, status:"online"});
+});
+t("platformSpoof", async () => {
+    const x = await run({platformSpoof:true, platformSpoofDevice:"desktop"}); await settle(30);
+    assert(x.state.rules.identify && x.state.rules.identify.set && x.state.rules.identify.set.browser);
+});
+t("customRPC", async () => {
+    const x = await run({customRPC:true, customRPCName:"MyGame", customRPCDetails:"Playing {guilds} servers", customRPCType:0}); await settle(40);
+    assert(x.state.rules.presence && x.state.rules.presence.activities[0].name === "MyGame");
+    assert.equal(x.state.rules.presence.activities[0].details, "Playing 2 servers");
+});
+t("cloneExpressions", async () => {
+    const x = await run({cloneExpressions:true}, {db:db => { db.guilds[wide(G)].properties.owner_id = ME; }}), m = message(PAL, "hi <:wave:" + EMOJI + ">");
+    has(x.menu(m), "Add to a server");
+    await x.act("Add to a server", m); x.state.press("bettercord:pick:" + G); await settle(30);
+    await x.save("clone-name", "wave2");
+    assert(x.sent.some(s => s.method === "POST" && s.path === "/guilds/" + G + "/emojis" && s.body.name === "wave2"));
+});
+t("skipOnboarding", async () => {
+    const x = await run({skipOnboarding:true});
+    const out = await x.state.response("GET", "/guilds/" + G + "/onboarding", {enabled:true, prompts:[{id:"1"}]});
+    eq([out.enabled, out.prompts], [false, []]);
+    const g = x.state.gateway("guildCreate", {id:G, features:["COMMUNITY", "GUILD_ONBOARDING"]});
+    eq(g.features, ["COMMUNITY"]);
+});
+t("clickableMentions", async () => {
+    const x = await run({clickableMentions:true}, {find:m => (m.exact || m) === "composer-controls-frame" ? [60] : [], node:id => ({id, parent:61, children:[]})});
+    x.typed("hey <@" + PAL + ">"); await settle(40);
+    const bar = x.state.mounts.find(m => m.view.props && m.view.props.accessibilityId === "bettercord-mentions-button");
+    assert(bar && /@pal/i.test(bar.view.children[0].props.text));
+    bar.view.onPress(); await settle(20); eq(x.opened, ["discord://app/users/" + PAL]);
+});
+t("picker", async () => {
+    const x = await run({picker:true}, {find:m => (m.exact || m) === "composer-controls-frame" ? [60] : [], node:id => ({id, parent:61, children:[]})});
+    x.state.request("POST", "/channels/" + CHAT + "/attachments", JSON.stringify({files:[{filename:"a.png", file_size:2097152}]})); await settle(20);
+    const bar = x.state.mounts.find(m => m.view.children && m.view.children[0] && m.view.children[0].props && m.view.children[0].props.accessibilityId === "bettercord-sizes");
+    assert(bar && bar.view.children[0].props.text === "2.0 MB");
+});
+t("appIcons", async () => {
+    const x = await run({appIcons:true}, {phone:true});
+    x.state.answers = [0]; await x.feature("appIcons", "icon:GalaxyIcon");
+    assert.equal(x.state.storage.appIcon, "GalaxyIcon");
+    assert(x.hosted("AppIcon.set").some(a => a.includes("GalaxyIcon")));
+});
+t("landscapeFull", async () => {
+    const x = await run({landscapeFull:true}, {phone:true}); await settle(30);
+    assert(x.hosted("Orientation.lock").some(a => a.includes("unlocked")));
+});
+t("backgroundMedia", async () => {
+    const x = await run({backgroundMedia:true}, {phone:true}); await settle(30);
+    assert(x.hosted("PlaybackSession.setEnabledForNextLaunch").some(a => a.includes(true)));
+});
+t("customAddons", async () => {
+    const x = await run({customAddons:true}); await x.feature("customAddons");
+    matches(x.texts(), /Sunbird has a plugin loader/);
+});
+t("accountSwitcher", async () => {
+    const x = await run({accountSwitcher:true, accountSwitcherYouBar:true}, {find:m => (m.exact || m) === "you_bar_notifications_button" ? [80] : (m.exact || m) === "you_bar_profile_button" ? [81] : [], node:id => ({id, parent:82, children:[]})});
+    await x.bar("Switch accounts"); assert(x.state.calls.some(c => c.dispatch === 81 && c.event === "longPress"));
+});
+t("compressUploads", async () => {
+    const x = await run({compressUploads:true, compressUploadsPhotos:true}, {phone:true}); await settle(40);
+    assert(x.state.rules.files && x.state.rules.files.photos === true && x.state.rules.files.limit >= 10485760);
+    x.state.news({what:"shrunk", from:12000000, to:5000000}); await settle(20);
+    assert(x.toasts.some(s => /Made smaller/.test(s)));
+});
+t("imageEditor", async () => {
+    const x = await run({imageEditor:true, imageEditorBeforeUpload:true, imageEditorMessageMenu:true}, {phone:true, bridge:cmd => cmd === "edit" ? {status:"edited", file:"/tmp/e.png", size:100, type:"image/png"} : undefined});
+    await settle(30); assert(x.state.rules.files && x.state.rules.files.edit === true);
+    const m = message(PAL, "", {attachments:[{filename:"a.png", url:"https://cdn.discordapp.com/attachments/1/2/a.png", content_type:"image/png"}]});
+    await x.act("Edit image", m, "Save to your photos");
+    assert(x.bridge.some(b => b.cmd === "save" && b.body.file === "/tmp/e.png"));
+});
+t("unlockSpotifyFree", async () => {
+    const x = await run({unlockSpotifyFree:true}, {phone:true}); await settle(30);
+    const netRules = Object.values(x.state.rules.calls).flat();
+    assert(netRules.some(r => r.answer && r.answer.product === "premium"));
+});
+t("iconPacks", async () => {
+    const x = await run({iconPacks:true}, {storage:{iconPack:"iconsaxbulk"}}); await settle(30);
+    assert(x.bridge.some(b => b.cmd === "looks" && b.body.use && b.body.use.icons === "piconsaxbulk"));
+});
+t("systemEmoji", async () => {
+    const x = await run({systemEmoji:true, systemEmojiSource:"phone"}); await settle(30);
+    assert(x.bridge.some(b => b.cmd === "looks" && b.body.use && b.body.use.emoji === true && b.body.use.font === false));
+});
+t("experiments", async () => {
+    const x = await run({experiments:true});
+    const r = x.state.gateway("ready", {user:{id:ME, flags:0, public_flags:0}});
+    assert.equal(r.user.flags & 1, 1); assert.equal(r.user.public_flags & 1, 1);
+});
+t("nitroThemes", async () => {
+    const F = require("./proto.cjs"), grad = Buffer.from(F.field(13, F.number(1, 2).concat(F.field(3, F.field(2, F.number(1, 22)))))).toString("base64");
+    const plain = Buffer.from(F.field(13, F.number(1, 2))).toString("base64");
+    const x = await run({nitroThemes:true}, {api:(m, p) => p === "/users/@me/settings-proto/1" ? {settings:plain} : {}});
+    await settle(30);
+    const perked = x.state.local.find(l => l.enqueue === "userUpdate");
+    assert(perked && (BigInt(perked.payload.perks.active_perks_bitmask[0]) & (1n << 17n)) !== 0n);
+    const out = x.state.request("PATCH", "/users/@me/settings-proto/1", JSON.stringify({settings:grad}));
+    assert.equal(x.read("nitroThemeData").users[ME].preset, 22);
+    const sentBytes = F.read(Array.from(Buffer.from(JSON.parse(out.body).settings, "base64")));
+    const look = F.read(sentBytes.find(f => f.id === 13).value);
+    assert(!look.some(f => f.id === 3), "gradient stripped before sending to Discord");
+    const back = await x.state.response("GET", "/users/@me/settings-proto/1", {settings:plain});
+    const backLook = F.read(F.read(Array.from(Buffer.from(back.settings, "base64"))).find(f => f.id === 13).value);
+    assert(backLook.some(f => f.id === 3), "gradient restored on read");
+});
+t("noBandwidthKick", async () => {
+    const x = await run({noBandwidthKick:true});
+    const r = x.state.gateway("ready", {user:{id:ME}, apex_experiments:{assignments:{1:{[ME]:{assignments:[]}}}}});
+    assert(r.apex_experiments.assignments[1][ME].assignments.some(a => a[0] === 2819528729 && a[1] === 1));
+});
+t("quests", async () => {
+    const q = {id:"q1", config:{expires_at:new Date(Date.now() + 86400000 * 3).toISOString(), messages:{quest_name:"Play Cool"}, task_config_v2:{tasks:{WATCH_VIDEO:{type:"WATCH_VIDEO", target:60}}}, rewards_config:{rewards:[{messages:{name:"Orbs"}, orb_quantity:100}]}}, user_status:{}};
+    const x = await run({quests:true}, {api:(m, p) => p === "/quests/@me" ? {quests:[q]} : {}});
+    await x.feature("quests"); matches(x.texts(), /Play Cool[\s\S]*New/);
+    x.state.answers = ["Accept Quest"]; x.state.press("bettercord:quest:q1"); await settle(30);
+    assert(x.requests("POST").includes("POST /quests/q1/enroll"));
+});
+t("badges", async () => {
+    const x = await run({badges:true}, {api:(m, p) => p === "/users/@me/badges" ? {badges:[{badge_id:"b1", name:"Gamer", current_tier:"t1", next_tier:"t2", tiers:[{key:"t1", name:"Bronze"}, {key:"t2", name:"Silver"}], progress:[{current:5, threshold:10, unit:"hours"}]}]} : {}});
+    await x.feature("badges"); matches(x.texts(), /Gamer · Bronze[\s\S]*5 of 10 hours/);
+});
+
 // ---- What holds for all of them ----
 t("+pause", async () => { const x = await run({noTyping:true, masterPause:true}); assert(!x.state.request("POST", "/channels/" + CHAT + "/typing").dropped); await x.hub("Pause Bettercord"); assert(x.state.request("POST", "/channels/" + CHAT + "/typing").dropped); });
 t("+toggle", async () => { const x = await run({}); await x.feature("noTyping"); assert(x.state.request("POST", "/channels/" + CHAT + "/typing").dropped); eq(x.state.storage.outbox.noTyping, true); x.state.press("bettercord:noTyping"); await settle(); x.closeAll(); assert(!x.state.request("POST", "/channels/" + CHAT + "/typing").dropped); });
-t("+switch", async () => { const x = await run({}, {phone:true}); await x.hub("switch-client"); eq(x.hosted("Linking.openURL"), [["combined-client://switch?to=classic"]]); });
+t("+switch", async () => { const x = await run({}, {phone:true}); await x.hub("switch-client"); eq(x.opened, ["combined-client://switch?to=classic"]); });
 t("+backup", async () => { const x = await run({noTyping:true, aiReplyApiKeyMap:"{\"openai\":\"secret\"}"}); await x.hub("Bettercord settings"); x.state.press("bettercord:Copy a backup"); assert(!/secret/.test(x.copied[0])); const y = await run({}); await y.hub("Bettercord settings", "Restore a backup"); await y.save("restore", x.copied[0]); assert.equal(y.read("noTyping"), true); });
 t("+everything", async () => {
     // All of them on at once, then off again: nothing may be left behind.
@@ -459,7 +640,7 @@ const SOURCES = path.join(__dirname, "../phoenix/src"), ported = () => fs.readdi
 (async () => {
     const wanted = tests.filter(x => !ONLY || x.key === ONLY), names = tests.map(x => x.key), untested = ported().filter(k => !names.includes(k));
     let bad = 0;
-    for (const {key, go} of wanted) { let on = null; try { await Promise.race([go(), new Promise((_, no) => { on = setTimeout(() => no(new Error("took too long")), 8000); })]); } catch (err) { bad++; console.log("FAIL " + key + ": " + String(err.message).split("\n").slice(0, 12).join("\n     ") + "\n     " + (/phoenix_features\.cjs:\d+:\d+/.exec(err.stack) || [""])[0]); } clearTimeout(on); }
+    for (const {key, go} of wanted) { let on = null; try { await Promise.race([go(), new Promise((_, no) => { on = setTimeout(() => no(new Error("took too long")), 8000); })]); } catch (err) { bad++; console.log("FAIL " + key + ": " + String(err.message).split("\n").slice(0, 12).join("\n     ") + "\n     " + (/phoenix_features\.cjs:\d+:\d+/.exec(err.stack) || [""])[0]); } clearTimeout(on); activeStates.splice(0).forEach(s => s.unload.forEach(fn => { try { fn(); } catch (_) {} })); }
     if (!ONLY && untested.length) { bad++; console.log("no test for: " + untested.join(", ")); }
     console.log(wanted.length - bad + " of " + wanted.length + " pass" + (ONLY ? "" : "; " + ported().length + " ported features"));
     process.exit(bad ? 1 : 0);

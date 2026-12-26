@@ -18,14 +18,32 @@ public class CheckApk {
     public static void main(String[] args) throws Exception {
         var apk = DexFileFactory.loadDexContainer(new File(args[0]), Opcodes.getDefault());
         var wanted = new TreeSet<String>();
+        var hooks = new TreeSet<String>();
         for (String dex : apk.getDexEntryNames()) {
             for (ClassDef type : apk.getEntry(dex).getDexFile().getClasses()) {
                 if (type.getType().startsWith("Lapp/combined/client/")) wanted.add(type.getType());
-                if (!type.getType().equals("Lcom/discord/phoenix_launch/PhoenixLaunch;")) continue;
                 for (Method method : type.getMethods()) {
                     if (method.getImplementation() == null) continue;
                     List<Instruction> code = new ArrayList<>();
                     method.getImplementation().getInstructions().forEach(code::add);
+                    for (Instruction instruction : code) {
+                        if (!(instruction instanceof ReferenceInstruction call)) continue;
+                        String ref = call.getReference().toString();
+                        if (type.getType().equals("Lcom/discord/nativeapp/leyline/bridge/GuestHost;")) {
+                            if (ref.startsWith("Lapp/combined/client/Gateway;->outgoing(")) hooks.add("gateway");
+                            if (ref.startsWith("Lapp/combined/client/Incoming;->frame(")) hooks.add("incoming");
+                        } else if (type.getType().equals("Lcom/discord/media/MobileMediaHost;")) {
+                            if (ref.startsWith("Lapp/combined/client/Engine;->created(")) hooks.add("engine");
+                        } else if (type.getType().startsWith("Lcom/discord/nativeapp/")) {
+                            if (ref.startsWith("Lapp/combined/client/Looks;->icon(Landroid/widget/ImageView;")) hooks.add("looks-view");
+                            if (ref.startsWith("Lapp/combined/client/Looks;->icon(ILjava/lang/String;)")) hooks.add("looks-bitmap");
+                            if (ref.startsWith("Lapp/combined/client/Looks;->open(")) hooks.add("looks-open");
+                        }
+                        if (type.getType().startsWith("Lcom/discord/media/audio/") || type.getType().startsWith("Lcom/discord/nativeapp/")) {
+                            if (ref.startsWith("Lapp/combined/client/Phone;->")) hooks.add("audio");
+                        }
+                    }
+                    if (!type.getType().equals("Lcom/discord/phoenix_launch/PhoenixLaunch;")) continue;
                     if (code.size() < 4 || !(code.get(1) instanceof ReferenceInstruction call)
                         || !call.getReference().toString().startsWith("Lapp/combined/client/ClientSwitch;->usePhoenix")) continue;
                     String choice = code.get(0) instanceof Instruction21c text && text.getReference() instanceof StringReference value
@@ -38,5 +56,6 @@ public class CheckApk {
         System.out.println("switch classes " + wanted.contains("Lapp/combined/client/ClientSwitch;")
             + " " + wanted.contains("Lapp/combined/client/ClientSwitchActivity;")
             + " " + wanted.contains("Lapp/combined/client/SharedSettings;"));
+        System.out.println("hooks " + String.join(" ", hooks));
     }
 }

@@ -13,7 +13,7 @@ let iconNames;
 function icons() { if (iconNames === undefined) { const file = process.env.PHOENIX_ICONS; iconNames = file && fs.existsSync(file) ? new Set(fs.readFileSync(file, "utf8").split(/\s+/)) : null; } return iconNames; }
 function mock(options = {}) {
     const known = props(), state = {storage:JSON.parse(JSON.stringify(options.storage || {})), pages:[], settings:[], hooks:{}, before:[], requests:[], responses:[], events:{}, actions:[], accessories:[], commands:[], sections:[], tabs:[], composer:[], header:[], decorations:[],
-        messageHeader:[], hidden:new Set(), toasts:[], copied:[], sent:[], calls:[], local:[], notes:[], sends:[], emojis:[], stickers:[], warnings:[], answers:[], css:null, fetched:[], unload:[], mounts:[], patched:[], watched:[], heldProps:[], updated:[]};
+        messageHeader:[], hidden:new Set(), toasts:[], copied:[], sent:[], calls:[], local:[], notes:[], sends:[], emojis:[], stickers:[], warnings:[], answers:[], css:null, fetched:[], bridge:[], opened:[], waits:[], rules:null, unload:[], mounts:[], patched:[], watched:[], heldProps:[], updated:[]};
     const remover = (list, item) => { list.push(item); const remove = () => { const i = list.indexOf(item); if (i >= 0) list.splice(i, 1); }; remove.update = () => {}; return remove; };
     const check = view => {
         if (!view || typeof view !== "object") throw new Error("not a view: " + view);
@@ -40,7 +40,27 @@ function mock(options = {}) {
         settings:{define:() => ({}), requestRestart() {}},
         log:{debug() {}, info() {}, warn(...all) { state.warnings.push(all.join(" ")); }, error(...all) { state.warnings.push(all.join(" ")); }},
         sleep:ms => new Promise(resolve => { if (ms > 2000) { (state.timers = state.timers || []).push({ms, resolve}); return; } setTimeout(resolve, Math.min(ms, 1)); }),
-        fetch(url, init) { state.fetched.push({url, init}); return Promise.resolve().then(() => { const out = options.fetch && options.fetch(url, init); if (out === undefined) throw new Error("no answer for " + url); return reply(out.status || 200, out.body !== undefined ? out.body : out); }); },
+        fetch(url, init) {
+            if (typeof url === "string" && url.startsWith("http://bettercord.invalid/")) {
+                const cmd = url.slice("http://bettercord.invalid/".length), body = init && init.body ? JSON.parse(init.body) : {};
+                if (cmd === "wait") return new Promise(resolve => { state.waits.push(resolve); });
+                state.bridge.push({cmd, body});
+                return Promise.resolve().then(() => {
+                    const custom = options.bridge && options.bridge(cmd, body);
+                    if (custom !== undefined) return reply(typeof custom.status === "number" ? custom.status : 200, custom.body !== undefined ? custom.body : custom);
+                    if (cmd === "open") { state.opened.push(body.url); return reply(200, {ok:true}); }
+                    if (cmd === "rules") { state.rules = body; return reply(200, {ok:true}); }
+                    if (cmd === "looks") return reply(200, {names:{}, icons:body.use && body.use.icons ? 10 : 0});
+                    if (cmd === "font") return reply(200, {file:"test.ttf"});
+                    if (cmd === "start" || cmd === "trim") return reply(200, {untilLoaded:100, untilPlugin:200, sinceStart:5000, total:104857600, nativeUsed:52428800, javaUsed:52428800});
+                    if (cmd === "picture") return reply(200, {type:"image/png", data:"iVBORw0KGgo="});
+                    if (cmd === "choose") return reply(200, {file:"/tmp/pic.png"});
+                    if (cmd === "edit") return reply(200, {status:"cancelled"});
+                    return reply(200, {});
+                });
+            }
+            state.fetched.push({url, init}); return Promise.resolve().then(() => { const out = options.fetch && options.fetch(url, init); if (out === undefined) throw new Error("no answer for " + url); return reply(out.status || 200, out.body !== undefined ? out.body : out); });
+        },
         stores:{sql:(query, ...args) => Promise.resolve(options.sql ? options.sql(query, args) || [] : [])},
         onUnload(run) { state.unload.push(run); }, onAccountSwitch() {},
         messages:{addLocal(channel, content, o) { state.local.push({channel, content, o}); return "1"; }, updateLocal(message) { state.local.push({update:message}); return true; }, deleteLocal(channel, id) { state.local.push({remove:id}); return true; },
@@ -97,6 +117,7 @@ function mock(options = {}) {
     // A view with this id comes up.
     state.appear = (id, accessibilityId) => state.watched.slice().forEach(({match, run}) => { if (match === accessibilityId || match.exact === accessibilityId || match.prefix && accessibilityId.startsWith(match.prefix)) run({id, accessibilityId, on:[], children:[], parent:null}); });
     state.event = (event, data) => (state.events[event] || []).some(({run, intercept}) => run(Object.assign({event, node:1, payload:null}, data)) !== false && intercept);
+    state.news = item => { const all = Array.isArray(item) ? item : [item]; state.waits.splice(0).forEach(resolve => resolve(reply(200, {all}))); };
     state.walk = (visit, page = state.pages[state.pages.length - 1]) => { const go = view => { visit(view); (view.children || []).forEach(go); }; if (page && page.view) go(page.view); };
     state.texts = page => { const out = []; state.walk(view => { if (view.kind === "text") out.push(view.props.text); }, page); return out; };
     state.byId = id => { let found = null; state.walk(view => { if (!found && view.props && view.props.accessibilityId === id) found = view; }); return found; };

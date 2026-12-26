@@ -54,7 +54,9 @@ async function readCall() {
 let callAsked = false;
 const callSoon = () => { if (!callAsked) { callAsked = true; later(async () => { try { await readCall(); } finally { callAsked = false; } }, 150); } };
 voice.seen.add({run:e => { if (e.own) callSoon(); }});
-after("call", (async () => { for (;;) { await phoenix.sleep(own.channel || voice.mine ? 1500 : 5000); try { await readCall(); } catch (_) { return; } } })());
+let pollingCall = true;
+phoenix.onUnload(() => { pollingCall = false; });
+after("call", (async () => { while (pollingCall) { await phoenix.sleep(own.channel || voice.mine ? 1500 : 5000); if (!pollingCall) return; try { await readCall(); } catch (_) { return; } } })());
 const inCall = () => { if (own.channel) return true; toast("Join a voice channel first"); return false; };
 const pressCall = action => phone("voice", {action}).then(callSoon);
 

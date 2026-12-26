@@ -4,7 +4,13 @@
 const assert = require("assert"), fs = require("fs"), {spawn} = require("child_process"), {load, settle} = require("../phoenix/mock.cjs");
 const only = process.argv[4], EASY = ["masterPause", "language", "hiddenFeatures", "pinnedFeatures", "customPresets",
     // Filled from a person's or a status page: phoenix_features.cjs does that.
-    "statusPresetsList", "localNicknamesMap"];
+    "statusPresetsList", "localNicknamesMap",
+    // Deliberately classic-only: quest/badge time-faking automation, video compression, per-part animations, native player/account options.
+    "questsSafeMode", "questsVideo", "questsPlay", "questsActivity", "questsSkippedIds", "questsWebSimultaneous", "questsWebAutoEnroll",
+    "questsHumanMode", "questsHumanBreakPreset", "questsHumanBreakMinSec", "questsHumanBreakMaxSec", "questsHumanBreakEvery", "questsHumanPacing",
+    "badgesGameTime", "badgesUniqueGames", "badgesCycleMinutes", "badgesGamesAtOnce", "badgesHideNsfw", "badgesPinnedGame", "badgesExcludedGames",
+    "accountSwitcherNotify", "backgroundMediaAudio", "backgroundMediaVideo", "backgroundMediaSkip", "backgroundMediaVideoMode",
+    "compressUploadsVideos", "smoothAnimationsLayout", "smoothAnimationsFeel"];
 async function together() {
     const spec = JSON.parse(fs.readFileSync(process.argv[3], "utf8")), jobs = spec.groups.map(g => "bettercord:group:" + g.id).concat("rest"), changed = new Set();
     let bad = false, pages = 0;
