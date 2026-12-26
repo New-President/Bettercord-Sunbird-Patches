@@ -200,7 +200,10 @@ def update(chosen, recheck):
         pins[name].update(pin)
         upstream_bundle(name, pins[name])  # Checks the digest and the author's signature.
     for name, pin in chosen.items():
-        take_over(name, fetch_tag(pins[name]["repo"], pin["tag"]))
+        commit = fetch_tag(pins[name]["repo"], pin["tag"])
+        if "commit" in pins[name]:
+            pins[name]["commit"] = commit
+        take_over(name, commit)
     pins["version"] = next_version(before["version"])
     git("commit", "-q", "--allow-empty", "-m", f"chore(sync): {title}")
     # The index held the new files only, so this writes them and the clean removes those that are gone.
