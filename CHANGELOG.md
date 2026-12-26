@@ -1,3 +1,18 @@
+## [1.3.0](https://github.com/New-President/Bettercord-Sunbird-Patches/releases/tag/v1.3.0) (2026-12-26)
+
+### ✨ New Features
+
+* **Discord - Bettercord:** Synced upstream to [v0.0.14](https://github.com/Kevz-ozz/Bettercord-Patches/releases/tag/v0.0.14) (208 features, 616 settings, 220 patches on Discord 359.24)
+* **Discord - Sunbird:** Ported 25 of the 28 new Bettercord v0.0.14 features to Phoenix (204 of 208 total):
+  * **Messages & sending:** Undo Send, Auto-retry failed sends, Quick edit last message, Collapse long messages, Better message forwards, Better poll details, Auto-react, Tone indicators helper, Offline chat micro-tools, Scam & phishing link warnings, Pre-send secret & token guard, Strip hidden zero-width chars, Lossless image upload V2, and Skip Super Reaction prompts
+  * **Presence, profiles & tools:** Always online keeper, Typing indicator spoofer, Show pronouns helper, Better device sessions, Channel Summaries, Soundmoji & soundpacks, Media & Voice experiments, Request Inspector, Storage Manager, Voice-message speed pill, and Live Status Pill
+  * **Classic-only (4 of 208):** Force Krisp (signature check), Strip JPEG EXIF metadata (native upload pipeline), Voice changer preset (native DSP hook), and App biometric lock (Activity lifecycle hook). Quests and Badges remain progress/accept/claim only (no faked watch/play time or automated pacing)
+
+### 🐛 Bug Fixes
+
+* **Sync:** Fixed `combined/tools/sync.py` to update pinned upstream commit hash when taking over a new Bettercord release tag
+* **Phoenix:** Lifted `cloneRecord` from Bettercord v0.0.14 so `saveUserMapEntry` works cleanly
+
 ## [1.2.0](https://github.com/New-President/Bettercord-Sunbird-Patches/releases/tag/v1.2.0) (2026-12-26)
 
 ### ✨ New Features

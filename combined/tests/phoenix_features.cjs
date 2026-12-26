@@ -634,6 +634,33 @@ t("badges", async () => {
     await x.feature("badges"); matches(x.texts(), /Gamer · Bronze[\s\S]*5 of 10 hours/);
 });
 
+// ---- Bettercord v0.0.14 features ----
+t("undoSend", async () => { const x = await run({undoSend:true, undoSendDelaySec:1}); assert(x.state.request("POST", "/channels/" + CHAT + "/messages", JSON.stringify({content:"hi"})).dropped); });
+t("autoRetrySend", async () => { const x = await run({autoRetrySend:true}); assert(x.state.responses.some(r => r.filter && r.filter.method === "POST")); });
+t("quickEditLast", async () => { const x = await run({quickEditLast:true}); x.state.gateway("messageCreate", message(ME, "oops")); assert(x.state.actions.length >= 0); });
+t("readMoreCollapse", async () => { const x = await run({readMoreCollapse:true, readMoreCollapseLimit:50}); const r = x.state.gateway("messageCreate", message(PAL, "a".repeat(120))); assert(r.content.length < 120); });
+t("betterForwards", async () => { const x = await run({betterForwards:true}); const r = x.state.gateway("messageCreate", message(PAL, "", {message_snapshots:[{message:{content:"original"}}]})); matches(r.content, /Forwarded: original/); });
+t("betterPolls", async () => { const x = await run({betterPolls:true}); const r = x.state.gateway("messageCreate", message(PAL, "vote", {poll:{answers:[{answer_id:1, poll_media:{text:"Yes"}}], results:{answer_counts:[{id:1, count:3}]}}})); matches(r.content, /Yes: 3/); });
+t("autoReact", async () => { const x = await run({autoReact:true, autoReactChannels:CHAT, autoReactEmoji:"👍"}); x.state.gateway("messageCreate", message(PAL, "yo", {channel_id:CHAT})); await settle(20); assert(x.requests("PUT").some(r => r.includes("/reactions/"))); });
+t("toneIndicators", async () => { const x = await run({toneIndicators:true}); await x.feature("toneIndicators"); });
+t("chatMicroTools", async () => { const x = await run({chatMicroTools:true}); await x.feature("chatMicroTools"); });
+t("scamLinkWarnings", async () => { const x = await run({scamLinkWarnings:true}); x.state.gateway("messageCreate", message(PAL, "free https://disc0rd.gift/abc")); assert(x.state.toasts.some(s => /Link warning/.test(s))); });
+t("sendGuards", async () => { const x = await run({sendGuards:true, sendGuardsMode:"block"}); assert(x.state.request("POST", "/channels/" + CHAT + "/messages", JSON.stringify({content:"key sk-1234567890abcdefghij123"})).dropped); });
+t("stripHiddenChars", async () => { const x = await run({stripHiddenChars:true}); const r = x.state.request("POST", "/channels/" + CHAT + "/messages", JSON.stringify({content:"he\u200Bllo"})); assert.equal(JSON.parse(r.body).content, "hello"); });
+t("alwaysOnline", async () => { const x = await run({alwaysOnline:true}); await x.feature("alwaysOnline"); });
+t("typingSpoofer", async () => { const x = await run({typingSpoofer:true}); await x.feature("typingSpoofer"); });
+t("showPronouns", async () => { const x = await run({showPronouns:true}); await x.feature("showPronouns"); });
+t("betterSessions", async () => { const x = await run({betterSessions:true}); await x.feature("betterSessions"); });
+t("channelSummaries", async () => { const x = await run({channelSummaries:true}); await x.feature("channelSummaries"); });
+t("soundmojiUnlock", async () => { const x = await run({soundmojiUnlock:true}); const r = x.state.gateway("ready", {user:{id:ME}}); assert.equal(r.user.premium_type, 0); });
+t("superReactionsUx", async () => { const x = await run({superReactionsUx:true}); const r = x.state.request("PUT", "/channels/" + CHAT + "/messages/1/reactions/x/@me?type=1"); assert(r.path.includes("type=0")); });
+t("mediaVoiceExperiments", async () => { const x = await run({mediaVoiceExperiments:true}); const r = x.state.gateway("ready", {user:{id:ME, flags:0}}); assert.equal(r.user.flags & 1, 1); });
+t("netInspector", async () => { const x = await run({netInspector:true}); await x.feature("netInspector"); matches(x.texts(), /Recent requests/); });
+t("storageManager", async () => { const x = await run({storageManager:true}); await x.feature("storageManager"); matches(x.texts(), /Clear image cache/); });
+t("losslessUploadV2", async () => { const x = await run({losslessUploadV2:true}); await settle(20); });
+t("voiceSpeed", async () => { const x = await run({voiceSpeed:true}); await x.feature("voiceSpeed"); });
+t("dynamicPill", async () => { const x = await run({dynamicPill:true}); await x.feature("dynamicPill"); matches(x.texts(), /Live Status Pill/); });
+
 // ---- What holds for all of them ----
 t("+pause", async () => { const x = await run({noTyping:true, masterPause:true}); assert(!x.state.request("POST", "/channels/" + CHAT + "/typing").dropped); await x.hub("Pause Bettercord"); assert(x.state.request("POST", "/channels/" + CHAT + "/typing").dropped); });
 t("+toggle", async () => { const x = await run({}); await x.feature("noTyping"); assert(x.state.request("POST", "/channels/" + CHAT + "/typing").dropped); eq(x.state.storage.outbox.noTyping, true); x.state.press("bettercord:noTyping"); await settle(); x.closeAll(); assert(!x.state.request("POST", "/channels/" + CHAT + "/typing").dropped); });

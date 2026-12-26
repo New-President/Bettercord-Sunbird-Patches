@@ -1,12 +1,12 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "discord": 359024,
   "bettercord": {
     "repo": "Kevz-ozz/Bettercord-Patches",
-    "tag": "v0.0.14-beta.5",
-    "commit": "af5f9e3760dcafa7ae8ae4a8fe7113f39f3ac14a",
-    "asset": "patches-0.0.14-beta.5.mpp",
-    "sha256": "a45cfbb600ef10353d46dd3e94f3de7f5965c067b8de2b5715b65b8646e85040",
+    "tag": "v0.0.14",
+    "commit": "87b006425bcf9f6faaadc0042d69b5b88ed6f54f",
+    "asset": "patches-0.0.14.mpp",
+    "sha256": "ccef453e220604641c2ff84874f7a9d923a4835bcb35f52bc225bbc4a8ed36d5",
     "public_key": "hLEDBlbe+JmXlILa9MIx6xLppcf9u8Ck1BuWNA0ehlE=",
     "prereleases": true
   },

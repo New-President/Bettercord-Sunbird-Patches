@@ -138,10 +138,13 @@ def main():
     if OUT.exists():
         shutil.rmtree(OUT)
 
+    # "Stay on classic Discord" forces the launcher method to return false, overriding the Client switcher.
+    switcher_conflicts = {"Stay on classic Discord"}
+    combined_every = [name for name in every if name not in switcher_conflicts]
     runs = {
-        "everything": (bundle, options.stable, every),
+        "everything": (bundle, options.stable, combined_every),
         "defaults": (bundle, options.stable, ()),
-        "bettercord-only": (bettercord, options.stable, [name for name in every if name not in ours]),
+        "bettercord-only": (bettercord, options.stable, [name for name in combined_every if name not in ours]),
     }
     if options.alpha:
         runs["sunbird-alpha"] = (bundle, options.alpha, ())
@@ -152,10 +155,10 @@ def main():
         print(f"{name}: {len(applied)} patches applied in {seconds:.0f}s", flush=True)
 
     applied = {name: result[1] for name, result in results.items()}
-    fail_unless(applied["everything"] == set(every), f"everything: not applied: {set(every) - applied['everything']}")
+    fail_unless(applied["everything"] == set(combined_every), f"everything: not applied: {set(combined_every) - applied['everything']}")
     fail_unless((ours <= applied["defaults"]) == shared, "defaults: Sunbird is applied where it shouldn't be, or missing")
     fail_unless(applied["defaults"] <= defaults, f"defaults: unexpected {applied['defaults'] - defaults}")
-    fail_unless(applied["bettercord-only"] == set(every) - ours, "bettercord-only: patches differ")
+    fail_unless(applied["bettercord-only"] == set(combined_every) - ours, "bettercord-only: patches differ")
 
     for name in runs:
         if ours <= applied[name]:

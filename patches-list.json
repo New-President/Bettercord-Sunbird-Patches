@@ -1,7 +1,39 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "patches": [
+    {
+      "name": "1-tap edit last message",
+      "description": "Quickly jumps to editing your most recent sent message in the current channel.",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "AI DM draft reply",
       "description": "On-device Gemini Nano, local LLM, and BYOK draft-only AI tools for replies, rewrites, chat summaries, and smart settings search.",
@@ -131,10 +163,74 @@
       "options": []
     },
     {
+      "name": "Always Super Reactions UX",
+      "description": "Skips the First Send action sheet (#5243) and suppresses local out-of-super-reactions prompts (#11541). Server quota still applies.",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Always expand profile bios",
       "description": "Removes line clamping on user profile bios so full About Me text is readable without tapping View Full Bio.",
       "default": true,
       "category": "Servers & Profiles",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Always online keeper (Risk)",
+      "description": "Account Risk: opt-in anti-idle presence keeper for testing (pairs with Custom idle).",
+      "default": false,
+      "category": "Chat & Messages",
       "compatiblePackages": [
         {
           "packageName": "com.discord",
@@ -291,6 +387,38 @@
       "options": []
     },
     {
+      "name": "App biometric lock (Beta)",
+      "description": "Locks Discord behind fingerprint or device credential via native BettercordLock.kt after a chosen timeout.",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Auto-mute / deafen on voice join",
       "description": "Automatically mute your mic or deafen when joining a voice channel without fighting manual unmuting.",
       "default": false,
@@ -327,6 +455,38 @@
       "description": "Automatically mutes and suppresses @everyone/@here/role pings on newly joined servers without touching existing ones.",
       "default": true,
       "category": "Servers & Profiles",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Auto-retry failed sends",
+      "description": "Automatically queues failed outgoing messages (offline, 429, 5xx) and retries with backoff.",
+      "default": false,
+      "category": "Chat & Messages",
       "compatiblePackages": [
         {
           "packageName": "com.discord",
@@ -483,6 +643,38 @@
       "options": []
     },
     {
+      "name": "Better device sessions",
+      "description": "Adds local custom labels for your signed-in Discord devices (#16849/#17048).",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Better media viewer",
       "description": "Adds a native Edit (pencil) button and Better Media Tools menu (HD save, copy URL, reverse search, info) directly to Discord's media viewer.",
       "default": false,
@@ -515,8 +707,72 @@
       "options": []
     },
     {
+      "name": "Better message forwards",
+      "description": "Unlocks client-side Forward checks (#12093) and enhances forward metadata.",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Better message menu",
       "description": "Collapses Bettercord's message long-press actions into a single categorized Bettercord Tools sheet with optional pinned shortcuts.",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Better poll details",
+      "description": "Cleaner poll leader indicators, totals, and countdown display (#8455/#12127).",
       "default": false,
       "category": "Chat & Messages",
       "compatiblePackages": [
@@ -676,7 +932,7 @@
     },
     {
       "name": "Bettercord Phoenix Runtime & Hub (Lab)",
-      "description": "Universal 4-ABI QuickJS-NG runtime, 3-tab Bettercord Phoenix Hub v2, and 17 starter plugins (BC Hub pill shows strictly in MainPhoenix).",
+      "description": "Universal 4-ABI QuickJS-NG runtime, 3-tab Bettercord Phoenix Hub v2, and 32 starter plugins (BC Hub pill shows strictly in MainPhoenix).",
       "default": false,
       "category": "Core & Branding",
       "compatiblePackages": [
@@ -1027,6 +1283,38 @@
       "options": []
     },
     {
+      "name": "Channel Summaries (Unlock)",
+      "description": "Unlocks Discord's built-in hidden Channel Summaries experiment on mobile (#11708).",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Chat & channel exporter",
       "description": "Export cached messages from any channel or DM to a clean TXT or HTML transcript directly from the channel hold menu.",
       "default": true,
@@ -1253,6 +1541,38 @@
       "description": "Tap a custom emoji or sticker in chat to add it to one of your servers. Based on ExpressionCloner by Ven.",
       "default": true,
       "category": "Voice & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Collapse long messages",
+      "description": "Folds giant walls of text behind a clean Read more / Show less toggle.",
+      "default": false,
+      "category": "Chat & Messages",
       "compatiblePackages": [
         {
           "packageName": "com.discord",
@@ -2190,7 +2510,7 @@
     },
     {
       "name": "Disable advertising identifiers",
-      "description": "Stops Discord and AppsFlyer from reading your Google advertising ID. Always on once patched.",
+      "description": "Stops advertising ID reading. Always on once patched.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -2222,7 +2542,7 @@
     },
     {
       "name": "Disable analytics",
-      "description": "Stops Discord's usage tracking and the analytics events it uploads. Always on once patched.",
+      "description": "Stops usage tracking and analytics. Always on once patched.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -2286,7 +2606,7 @@
     },
     {
       "name": "Disable crash reporting",
-      "description": "Stops crash reports, screenshots and system logs from being sent to Sentry. Always on once patched.",
+      "description": "Stops crash reports going to Sentry. Always on once patched.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -2318,7 +2638,7 @@
     },
     {
       "name": "Disable install attribution",
-      "description": "Stops AppsFlyer from tracking how you installed the app. Some invite links that open before install may not work.",
+      "description": "Stops install tracking. Pre-install invite links may break.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -2382,7 +2702,7 @@
     },
     {
       "name": "Disable telemetry and touch logging",
-      "description": "Stops performance tracking, per-screen smoothness stats and records of what you tap. Always on once patched.",
+      "description": "Stops performance and tap tracking. Always on once patched.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -2513,6 +2833,38 @@
       "description": "A Download button under each voice message saves it to your phone. Based on VoiceDownload by puv.",
       "default": true,
       "category": "Voice & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Dynamic status pill (Beta)",
+      "description": "Shows a compact edge-to-edge status pill for active call timer, voice speed, and Undo Send countdown.",
+      "default": false,
+      "category": "Chat & Messages",
       "compatiblePackages": [
         {
           "packageName": "com.discord",
@@ -3725,10 +4077,74 @@
       "options": []
     },
     {
+      "name": "Lossless image upload V2",
+      "description": "Enables Discord's built-in mobile lossless image upload pipeline experiment (#6609).",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Material You colors",
       "description": "Colors Discord to match your wallpaper, in light and dark. Wallpaper colors need Android 12 or newer.",
       "default": false,
       "category": "Appearance & Themes",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Media & Voice experiments",
+      "description": "Unlocks hidden mobile experiments: Voice in Threads, Media Viewer Video Perf, AV1 bitrate, and Stage Video.",
+      "default": false,
+      "category": "Chat & Messages",
       "compatiblePackages": [
         {
           "packageName": "com.discord",
@@ -3825,6 +4241,38 @@
       "description": "Profiles show the group DMs you share with that person.",
       "default": true,
       "category": "Servers & Profiles",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Offline chat micro-tools",
+      "description": "Built-in calculator, dice roller, Base64/Hex/ROT13 encoder, and unit converter right in Bettercord.",
+      "default": false,
+      "category": "Chat & Messages",
       "compatiblePackages": [
         {
           "packageName": "com.discord",
@@ -4177,6 +4625,38 @@
       "description": "Account risk: Spoofs Gateway IDENTIFY and REST X-Super-Properties as Galaxy S24, Pixel, iOS, Desktop, Web, Console or custom JSON. Violates Discord ToS; use at your own risk.",
       "default": false,
       "category": "Account Risk (Use at own risk)",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pre-send secret & token guard",
+      "description": "Warns before accidentally sending a Discord token, API key, JWT, or private key.",
+      "default": false,
+      "category": "Chat & Messages",
       "compatiblePackages": [
         {
           "packageName": "com.discord",
@@ -4685,6 +5165,38 @@
       "options": []
     },
     {
+      "name": "Request Inspector",
+      "description": "Dedicated page showing redacted HTTP request counts, 4xx/5xx error counts, Copy JSON, and Clear controls.",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Reveal masked links",
       "description": "Appends the real destination domain next to disguised Markdown links in chat to prevent phishing and rickrolls.",
       "default": true,
@@ -4781,6 +5293,38 @@
       "options": []
     },
     {
+      "name": "Rule-based auto-react (Risk)",
+      "description": "Account Risk: single-emoji auto-reaction for chosen test channels with a hard 3s+ cooldown.",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Save avatars and server icons",
       "description": "Download or copy high-resolution user avatars, banners, and server icons from profile and server menus.",
       "default": true,
@@ -4817,6 +5361,38 @@
       "description": "Download custom emojis and stickers to your gallery or copy their full-resolution CDN links straight from tap sheets.",
       "default": true,
       "category": "Voice & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Scam & phishing link warnings",
+      "description": "Offline lookalike host detector (dlscord, discrod, punycode, suspicious .gift) that warns before opening or sending.",
+      "default": false,
+      "category": "Chat & Messages",
       "compatiblePackages": [
         {
           "packageName": "com.discord",
@@ -5293,6 +5869,38 @@
       "options": []
     },
     {
+      "name": "Show pronouns helper",
+      "description": "Surfaces Discord's pronoun formatter cleanly (#5952/#14837).",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Show timeout duration",
       "description": "A tag next to timed-out people says how long until they can talk again. Based on ShowTimeoutDuration by Ven.",
       "default": true,
@@ -5453,6 +6061,38 @@
       "options": []
     },
     {
+      "name": "Soundmoji & soundpacks",
+      "description": "Unlocks hidden Soundmoji rendering (#6743) and local notification soundpacks (#6748).",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Spoiler & spam word filter",
       "description": "Automatically hides or spoiler-blurs incoming messages matching your custom spoiler, keyword, or spam filter list.",
       "default": true,
@@ -5489,6 +6129,134 @@
       "description": "Surfaces measured Discord cold-start phase timings, live Hermes JS heap stats, and one-tap cache trimming.",
       "default": true,
       "category": "Core & Branding",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Stay on classic Discord",
+      "description": "Blocks Discord from switching the classic React Native client into Phoenix on restart, so Bettercord's classic settings and features remain available without clearing app storage. Opt-in (off by default) so it never silently blocks 'Bettercord Phoenix Runtime & Hub (Lab)'. Standalone classic-client lock (no Bettercord settings dependency).",
+      "default": false,
+      "category": "Core & Branding",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Storage Manager",
+      "description": "Dedicated page showing Bettercord's local storage and buffer footprint with 1-tap Clear controls.",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Strip JPEG EXIF metadata",
+      "description": "Removes GPS, camera, XMP, and IPTC metadata segments from JPEG images before upload.",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Strip hidden zero-width chars",
+      "description": "Removes invisible zero-width Unicode characters and bidi overrides from outgoing messages.",
+      "default": false,
+      "category": "Chat & Messages",
       "compatiblePackages": [
         {
           "packageName": "com.discord",
@@ -5588,6 +6356,38 @@
       "options": []
     },
     {
+      "name": "Tone indicators helper",
+      "description": "Quick reference and picker for /s, /j, /hj, /gen, /srs, /lh, /pos, /neg, and /nm tags.",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Translate messages",
       "description": "Messages in other languages show in yours. Their text is sent to Google Translate, without your account.",
       "default": true,
@@ -5623,6 +6423,70 @@
       "name": "Translate outgoing messages",
       "description": "Translate messages you send via /tr <lang> or auto-translate mode using Google Translate while keeping mentions, emojis, and code intact.",
       "default": true,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Typing indicator spoofer (Risk)",
+      "description": "Account Risk: keeps the typing indicator active for testing with a mandatory auto-stop timer.",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Undo Send delay",
+      "description": "Holds outgoing messages for 3, 5, or 10 seconds so you can cancel before they are sent.",
+      "default": false,
       "category": "Chat & Messages",
       "compatiblePackages": [
         {
@@ -6132,6 +6996,38 @@
       "options": []
     },
     {
+      "name": "Voice changer preset (Beta)",
+      "description": "Configures Beta voice preset & AudioEffect EQ/BassBoost profiles via BettercordVoiceDsp.kt. Live mic PCM shifting requires a native ADM hook.",
+      "default": false,
+      "category": "Chat & Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Voice channel join & leave alerts",
       "description": "Shows an in-app toast when someone joins or leaves your current voice call and keeps a recent activity log.",
       "default": true,
@@ -6232,6 +7128,38 @@
       "description": "Raises per-user and stream voice volume sliders above Discord's 200% cap up to 300%, 400%, or 500%.",
       "default": true,
       "category": "Voice & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "359.24 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 359024,
+                "ARMEABI_V7A": 359024,
+                "X86_64": 359024,
+                "X86": 359024
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Voice-message speed pill",
+      "description": "Choose your default voice-message playback speed (1.0x / 1.25x / 1.5x / 2.0x) right from Features.",
+      "default": false,
+      "category": "Chat & Messages",
       "compatiblePackages": [
         {
           "packageName": "com.discord",

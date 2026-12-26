@@ -15,7 +15,7 @@ const NAMES = [
     // Clean tracking links
     "TRACKER_PARAMS_GLOBAL", "CLEAN_LINKS_SCAN", "cleanLinksState", "cleanLinksHost", "cleanLinksUrl", "cleanLinksText",
     // Sending
-    "TEXT_MACROS_BUILTIN", "textMacrosParseCustom", "textMacrosExpand", "applyTextTransform", "SPLIT_MARKS", "SPLIT_QUOTE", "SPLIT_SILENT",
+    "TEXT_MACROS_BUILTIN", "textMacrosParseCustom", "textMacroReCache", "textMacrosExpand", "applyTextTransform", "SPLIT_MARKS", "SPLIT_QUOTE", "SPLIT_SILENT",
     "SPLIT_TOKENS", "splitMarks", "splitRegional", "splitSafeCut", "splitContent", "ANON_CHARS", "anonFileName",
     "TRANSLATE_HOSTS", "TRANSLATE_PATH",
     // Reading
@@ -24,7 +24,7 @@ const NAMES = [
     // Look
     "AMOLED_ACCENTS", "THEME_GALLERY_PALETTES", "parseHexRgb", "rgbToHexStr", "shiftHex", "amoledAccentRamp", "amoledThemeSpec", "LEGACY_SEMANTIC_ALIASES", "BUILTIN_THEMES",
     // People
-    "userMapCache", "parseUserMapSetting", "saveUserMapEntry", "STATUS_PRESETS_DEFAULTS", "statusPresetsParse", "messageRemindersParse",
+    "cloneRecord", "userMapCache", "parseUserMapSetting", "saveUserMapEntry", "STATUS_PRESETS_DEFAULTS", "statusPresetsParse", "messageRemindersParse",
     // Names of channels, wallpapers, pictures, GIFs, previews
     "DASHLESS_TYPES", "CLEAN_TYPES", "CLEAN_EMOJI_BMP", "CLEAN_LETTERLIKE", "CLEAN_SMALL_CAPS", "cleanPlainLetter", "cleanIsEmoji", "cleanIsSymbol", "CLEAN_EDGE", "cleanNames", "cleanVersion", "cleanName", "cleanOptionsKey", "cleanFormat",
     "wpCache", "customWallpaperChannelsParse", "customWallpaperGuildsParse", "customWallpaperConfigFor", "WALLPAPER_TINTS", "customWallpaperTintColor",
