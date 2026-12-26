@@ -60,25 +60,44 @@ function themePerk(user, on) {
     user.perks = Object.assign({config_by_perk:{}, rules_version:null}, user.perks, {active_perks_bitmask:[String(next)].concat((list || []).slice(1))});
     return true;
 }
-feature("nitroThemes", {part:"Pick one in Discord's Appearance settings, under Theme. It shows on this phone only, and may take a moment to unlock", start() {
-    let nitro = 0;
+feature("nitroThemes", {part:"Pick one in Discord's Appearance settings, under Theme. It shows on this phone only, and unlocks automatically", start() {
+    let nitro = 0, active = true, nudging = false;
+    track(() => { active = false; });
     const own = () => nitro === 2 ? null : me();
     const again = async () => {
-        const user = await phoenix.discord.me();
+        let user = await phoenix.discord.me();
+        for (let i = 0; !user && active && i < 20; i++) {
+            await phoenix.sleep(1500);
+            user = await phoenix.discord.me();
+        }
         nitro = user && user.premium_type || 0;
         if (!user || nitro === 2) return;
-        if (themePerk(user, running.has("nitroThemes"))) phoenix.enqueue(phoenix.gateway.userUpdate, user);
-        if (!gradients.entry(user.id)) return;
-        const settings = (await api("GET", SETTINGS_PATH)).settings, shown = running.has("nitroThemes") ? gradients.show(settings, true, user.id) : settings;
-        phoenix.enqueue(phoenix.gateway.userSettingsProtoUpdate, {settings:{type:1, proto:shown || settings}, partial:false});
+        const perkChanged = themePerk(user, running.has("nitroThemes"));
+        if (perkChanged) phoenix.enqueue(phoenix.gateway.userUpdate, user);
+        const hasGradient = !!gradients.entry(user.id);
+        if (!perkChanged && !hasGradient) return;
+        nudging = true;
+        try {
+            const settings = (await api("GET", SETTINGS_PATH)).settings;
+            if (typeof settings !== "string") return;
+            if (hasGradient) {
+                const shown = running.has("nitroThemes") ? gradients.show(settings, true, user.id) : settings;
+                phoenix.enqueue(phoenix.gateway.userSettingsProtoUpdate, {settings:{type:1, proto:shown || settings}, partial:false});
+            }
+            // phoenix.enqueue flushes before the next gateway event; echoing Discord's own appearance field prompts one at once.
+            const appear = fieldsOf(toBytes(settings)).find(f => f.id === APPEARANCE && isBody(f));
+            if (appear) await api("PATCH", SETTINGS_PATH, {settings:fromBytes(appear.raw)});
+        } finally { nudging = false; }
     };
     track(phoenix.discord.onRequest({method:"PATCH", pathPrefix:SETTINGS_PATH}, asked => {
+        if (nudging) return undefined;
         const user = own(), body = user && asked.json();
         if (!body || typeof body.settings !== "string") return undefined;
         const made = guard("nitro theme", () => gradients.send(body.settings, user));
         return made ? {body:Object.assign({}, body, {settings:made})} : undefined;
     }));
     const laid = reply => {
+        if (nudging) return undefined;
         const user = own(), body = user && reply.status === 200 && reply.json();
         if (!body || typeof body.settings !== "string") return undefined;
         const made = guard("nitro theme", () => gradients.show(body.settings, true, user));
