@@ -1,3 +1,13 @@
+## [1.2.0](https://github.com/New-President/Bettercord-Sunbird-Patches/releases/tag/v1.2.0) (2026-12-26)
+
+### ✨ New Features
+
+* **Discord - Sunbird:** 33 more Bettercord features now work in Phoenix (179 of 180 total), powered by a local Java bridge for gateway, audio, files, icons, and phone settings:
+  * **Calls & sound:** Fake deafen, Auto voice mute, Voice sleep timer, Voice volume boost, Voice options, Unlock soundboard, Better voice panel, Keep Bluetooth audio clear in calls, Prevent voice note cancel, and No bandwidth kick
+  * **Appearance & media:** Nitro themes (unlocks client theme gradients locally without writing Nitro presets to Discord's servers), Icon packs, System emoji (including imported fonts), App icons, Full landscape, Background media, Image editor, Compress uploads (photos and audio), and Smooth animations
+  * **Account & extras:** Account switcher, Custom idle, Platform spoof, Custom RPC, Clone expressions, Skip onboarding, Clickable mentions, Picker sizing, Custom addons, Unlock Spotify free, Experiments, Startup timings, plus Quests and Badges (progress, accept, and claim; faked watch/play time and automated pacing remain classic-only)
+  * **Not ported:** Force Krisp remains classic-only because Discord only enables Krisp in an app signed by Discord
+
 ## [1.1.1](https://github.com/New-President/Bettercord-Sunbird-Patches/releases/tag/v1.1.1) (2026-12-25)
 
 ### 🐛 Bug Fixes

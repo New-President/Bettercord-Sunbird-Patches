@@ -51,10 +51,10 @@ the *Client switcher* patch change that, and can add a separate *Switch client* 
 Bettercord can't run in Phoenix, so this project brings its features there as a Sunbird plugin. It has Bettercord's own
 settings pages, read from its release at build time, and both clients share one set of settings.
 
-146 of the 180 features work in Phoenix. The other 34 are listed there too, each with the reason why it needs the classic
-client: most are about calls and sound, files on your phone, or what Discord's connection says about you, and Phoenix
-doesn't let plugins into those. A new Bettercord feature works in the classic client at once, and shows up as classic-only in
-Phoenix until someone ports it.
+179 of the 180 features work in Phoenix. Only *Force Krisp* stays classic-only, because Discord only enables Krisp in an
+app it signed itself. *Quests* and *Badges* list progress and can accept or claim, without faking watch or play time or
+running Bettercord's automated pacing (those stay in the classic client). A new Bettercord feature works in the classic
+client at once, and shows up as classic-only in Phoenix until someone ports it.
 
 - Bettercord's features start switched off.
 - The clients may not share a login, so switching can ask you to log in once more.

@@ -65,11 +65,20 @@ private fun Method.showsIcon() = isStatic && returnType == "Z" && takes("Landroi
 private fun Method.drawsIcon() = isStatic && returnType == BITMAP && takes("I", "Ljava/lang/String;")
 
 /** Puts together what GuestHost hands to Phoenix: a header, the arguments, and a body. */
-private fun Method.framesBefore() = implementation?.instructions?.toList().orEmpty().withIndex().filter { (_, call) ->
-    val built = (call as? ReferenceInstruction)?.reference as? MethodReference
-    call.opcode == Opcode.INVOKE_STATIC && built != null && built.returnType == "[B" && built.parameterTypes.size == 3 &&
-        built.parameterTypes.drop(1).all { it.toString() == "[B" }
-}.map { it.index + 1 }
+private fun Method.framesBefore(): List<Int> {
+    val insns = implementation?.instructions?.toList().orEmpty()
+    val helper = insns.withIndex().filter { (_, call) ->
+        val built = (call as? ReferenceInstruction)?.reference as? MethodReference
+        call.opcode == Opcode.INVOKE_STATIC && built != null && built.returnType == "[B" && built.parameterTypes.size == 3 &&
+            built.parameterTypes.drop(1).all { it.toString() == "[B" }
+    }.map { it.index + 1 }
+    if (helper.isNotEmpty()) return helper
+    // In some builds R8 inlines that helper into ByteBuffer.put([B) + ByteBuffer.array()[B.
+    return insns.withIndex().filter { (_, call) ->
+        val built = (call as? ReferenceInstruction)?.reference as? MethodReference
+        call.opcode == Opcode.INVOKE_VIRTUAL && built?.toString() == "Ljava/nio/ByteBuffer;->array()[B"
+    }.map { it.index + 1 }
+}
 
 /**
  * What Bettercord's plugin can't reach through Sunbird: what Phoenix tells Discord's connection about you, and how
