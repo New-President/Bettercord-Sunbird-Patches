@@ -1,3 +1,14 @@
+## [1.3.1](https://github.com/New-President/Bettercord-Sunbird-Patches/releases/tag/v1.3.1) (2026-12-26)
+
+### 🚀 Updated App Support
+
+* **Discord:** Bettercord patches 359.24 - Stable. Sunbird patches 359.24 - Stable and 359.1 - Alpha
+* **Discord - Sunbird:** Not found on 32-bit phones: staff flag
+
+### 🔄 Upstream updates
+
+* **Discord - Sunbird:** [v0.1.9](https://github.com/sunbird-tools/morphe-patches/releases/tag/v0.1.9) ([changes](https://github.com/sunbird-tools/morphe-patches/compare/v0.1.8...v0.1.9))
+
 ## [1.3.0](https://github.com/New-President/Bettercord-Sunbird-Patches/releases/tag/v1.3.0) (2026-12-26)
 
 ### ✨ New Features

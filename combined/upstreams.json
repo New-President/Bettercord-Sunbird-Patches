@@ -1,5 +1,5 @@
 {
-  "version": "1.3.0",
+  "version": "1.3.1",
   "discord": 359024,
   "bettercord": {
     "repo": "Kevz-ozz/Bettercord-Patches",
@@ -12,14 +12,14 @@
   },
   "sunbird": {
     "repo": "sunbird-tools/morphe-patches",
-    "tag": "v0.1.8",
-    "asset": "patches-0.1.8.mpp",
-    "sha256": "8e2b214ee39c81f29cc2f64a6245eb25bc68d9682afd7b40ca8f364cc02ed0ad",
+    "tag": "v0.1.9",
+    "asset": "patches-0.1.9.mpp",
+    "sha256": "4433e54ebb522f8931dce1dfbc349370fd4da11cf4f9f1d32c1feb6074361ef1",
     "public_key": "O5jenkPPEogFz8vsQIjy77oTcNbem5jymeq5JXHU/68=",
     "replaced_launcher_patch": "875c86ce1dd68603ae84705d2dff79d6e3d32b7aa58359b588a94c457fd6b2a5",
     "prereleases": false,
     "bettercord_builds": {
-      "checked": "2026.12.21.2130-8e0c24c29 on 359024",
+      "checked": "2026.12.26.0103-836e0fd0b on 359024",
       "works": true,
       "gaps": [
         "359024 armeabi-v7a: staff flag"
