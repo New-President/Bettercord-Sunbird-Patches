@@ -35,6 +35,11 @@ const NAMES = [
     "ACHIEVEMENT_CATEGORIES", "ACHIEVEMENTS_LIST", "ACH_TIER_LABELS",
     // AI replies
     "AI_TONE_INSTRUCTIONS", "aiReplyKeyMapObj", "aiReplyGetKeyFor", "aiReplyLocalEndpoint", "aiReplyBuildPayload", "aiReplyExtractText", "aiReplyCleanDraftText",
+    // Your device, rich presence, copied emojis
+    "DISCORD_VERSION", "QUEST_DESKTOP", "QUEST_DESKTOP_UA", "SPOOF_KEYS", "platformSpoofParseCustom", "platformSpoofProperties",
+    "CUSTOM_RPC_APP_ID", "customRPCParseProfiles", "customRPCNormalizeAsset", "customRPCTypeTitle", "cloneName",
+    // Icon packs
+    "BUILTIN_ICONPACKS", "ICONPACK_ID_ALIASES", "ICONPACK_NAME_ALIASES",
 ];
 
 function lift(folder) {

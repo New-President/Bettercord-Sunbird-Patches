@@ -3,6 +3,8 @@ const byKey = new Map(SPEC.features.map(f => [f.key, f]));
 const GROUP_ICONS = {messages:"chat", sending:"send_message", people:"friends", servers:"server", appearance:"paint_palette", quests:"quests", advanced:"settings"};
 const CLASSIC = "Works in the classic client";
 const isPorted = key => !!features[key];
+// A feature that does less here than in the classic client may say so in its own words.
+const nameOfFeature = f => tr(features[f.key] && features[f.key].title || f.title), hintOfFeature = f => tr(features[f.key] && features[f.key].hint || f.hint || "");
 const statusOf = f => isPorted(f.key) ? features[f.key].part ? {text:tr(features[f.key].part), color:C.muted} : null : {text:tr(CLASSIC), color:C.brand};
 
 // Settings Bettercord's pages don't show in a form a page here can be made from get a plain editor, so none is out of reach.
@@ -69,16 +71,16 @@ function setFeature(f, on) {
 const hasPage = f => f.sections.some(s => s.rows.length) || extraKeys.has(f.key) || !!(features[f.key] && (features[f.key].page || features[f.key].part)) || !isPorted(f.key);
 function featureRow(f) {
     const status = statusOf(f);
-    return switchRow({id:f.key, title:tr(f.title), hint:tr(f.hint || ""), tag:status && status.text, tagColor:status && status.color, on:!!read(f.key), toggle:() => setFeature(f, !read(f.key)),
+    return switchRow({id:f.key, title:nameOfFeature(f), hint:hintOfFeature(f), tag:status && status.text, tagColor:status && status.color, on:!!read(f.key), toggle:() => setFeature(f, !read(f.key)),
         press:hasPage(f) ? () => openFeature(f) : undefined});
 }
 function openFeature(f) {
-    return openPage(tr(f.title), () => {
+    return openPage(nameOfFeature(f), () => {
         const about = features[f.key], status = statusOf(f);
         const extra = (extraKeys.get(f.key) || []).map(editorFor);
         const own = about && about.page ? guard(f.key, () => about.page()) || [] : [];
         return [
-            section("", [switchRow({id:f.key, title:tr(f.title), hint:tr(f.hint || ""), on:!!read(f.key), toggle:() => setFeature(f, !read(f.key))})],
+            section("", [switchRow({id:f.key, title:nameOfFeature(f), hint:hintOfFeature(f), on:!!read(f.key), toggle:() => setFeature(f, !read(f.key))})],
                 [status && status.text + ".", f.scope && tr(f.scope)].filter(Boolean).join("\n")),
             !isPorted(f.key) ? small(tr(WHY[f.key] || "Phoenix gives plugins no way to do this. These settings are the classic client's own and apply there."), {fontSize:13, lineHeight:18}) : null,
             read("masterPause") ? small(tr("Bettercord is paused."), {color:C.danger}) : null,
@@ -139,7 +141,7 @@ const SWITCH_LINK = "combined-client://switch";
 async function switchClient(to) {
     if (!openSwitcher(to)) toast("Couldn't open the client switch. Hold Discord's icon on your home screen and pick Switch client.");
 }
-const openSwitcher = to => call("Linking.openURL", {url:SWITCH_LINK + (to ? "?to=" + to : "")});
+const openSwitcher = to => openUrl(SWITCH_LINK + (to ? "?to=" + to : ""));
 
 function openHub() {
     forgetInput("search");

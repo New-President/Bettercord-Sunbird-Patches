@@ -6,6 +6,9 @@ import android.content.SharedPreferences;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.drawable.Icon;
+import android.net.Uri;
+import android.os.SystemClock;
+import android.util.Log;
 
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
@@ -51,6 +54,20 @@ public final class ClientSwitch {
     private static synchronized void starting(final Context context, boolean phoenix) throws Exception {
         if (started || !context.getPackageName().equals(processName())) return;
         started = true;
+        if (phoenix) {
+            Commands.loadedAt = SystemClock.elapsedRealtime();
+            try {
+                Bridge.install(context);
+                Phone.load(context);
+                Gateway.load(context);
+                Looks.load(context);
+                Incoming.load(context);
+                Screen.watch(context);
+            } catch (Throwable failed) {
+                // An Error if Discord ever answers addresses itself. The plugin tells what doesn't work then.
+                Log.w("Combined", "no bridge: " + failed);
+            }
+        }
         try {
             new SharedSettings(context).sync(phoenix);
         } finally {
@@ -77,7 +94,7 @@ public final class ClientSwitch {
             .setShortLabel("Switch client")
             .setLongLabel("Switch client")
             .setIcon(Icon.createWithResource(context, context.getApplicationInfo().icon))
-            .setIntent(new Intent(Intent.ACTION_VIEW)
+            .setIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("combined-client://switch"))
                 .setClassName(context.getPackageName(), ClientSwitchActivity.class.getName())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK))
             .build()));

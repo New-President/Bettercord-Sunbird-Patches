@@ -14,13 +14,20 @@ const hosts = {};
 hostFiles.split(",").forEach((entry, at) => {
     const cut = entry.indexOf("="), discord = entry.slice(0, cut), host = hosts[discord] = {};
     const numbers = new Map(fs.readFileSync(entry.slice(cut + 1), "utf8").split("\n").filter(Boolean).map(line => { const end = line.lastIndexOf(" "); return [line.slice(0, end), Number(line.slice(end + 1))]; }));
-    for (const [, name] of own.matchAll(/\bcall\("([A-Z]\w+\.\w+)"/g)) {
+    for (const [, name] of own.matchAll(/\bcall(?:Rule)?\("([A-Z]\w+\.\w+)"/g)) {
         const module = name.split(".")[0];
         if (numbers.has(name) && numbers.has(module)) host[name] = [numbers.get(module), numbers.get(name)];
         else if (!at) throw new Error("Discord " + discord + " has no " + name);
     }
-    for (const [, fields] of own.matchAll(/\bcall\("[A-Z]\w+\.\w+", \{([^}]*)\}/g))
+    for (const [, fields] of own.matchAll(/\bcall(?:Rule)?\("[A-Z]\w+\.\w+", \{([^}]*)\}/g))
         for (const [, field] of fields.matchAll(/(?:^|, )(\w+)/g)) if (numbers.has(field)) host["=" + field] = numbers.get(field);
+});
+
+// Names it asks for by themselves: numbersOf(["name", "@event"]).
+for (const [, names] of own.matchAll(/\bnumbersOf\(\[([^\]]*)\]/g)) for (const [, name] of names.matchAll(/"([^"]+)"/g)) hostFiles.split(",").forEach((entry, at) => {
+    const cut = entry.indexOf("="), line = fs.readFileSync(entry.slice(cut + 1), "utf8").split("\n").find(l => l.startsWith(name + " "));
+    if (line) hosts[entry.slice(0, cut)]["=" + name] = Number(line.slice(name.length + 1));
+    else if (!at) throw new Error("Discord " + entry.slice(0, cut) + " has no " + name);
 });
 
 const spec = JSON.parse(fs.readFileSync(specFile, "utf8"));

@@ -59,6 +59,7 @@ const tr = (text, values) => {
 };
 const patchHit = () => {};
 const localeCode = () => language;
+const questLocale = localeCode;
 const safeJsonParse = (text, fallback) => { try { return JSON.parse(text); } catch (_) { return fallback; } };
 const anonBytes = n => Array.from({length:n}, () => Math.floor(Math.random() * 256));
 
@@ -163,7 +164,15 @@ function call(name, args) {
     for (const key of Object.keys(args || {})) { if (host["=" + key] === undefined) return false; fields[host["=" + key]] = args[key]; }
     return guard(name, () => phoenix.bridge.invoke(module, method, fields)) === true;
 }
+// The numbers this Discord uses for these names, or null if it lacks one.
+function numbersOf(names) {
+    const out = {};
+    for (const name of names) { if (!host || host["=" + name] === undefined) return null; out[name.replace("@", "")] = host["=" + name]; }
+    return out;
+}
 function openUrl(url) {
+    // Through Android's own search for an app it would ask which Discord is meant, if there is another one.
+    if (/^(?:discord|combined-client):/.test(url)) { after("link", phone("open", {url}).catch(() => call("Linking.openURL", {url}))); return true; }
     if (call("Linking.openURL", {url})) return true;
     ui.copy(url);
     ui.toast(tr("Copied"));

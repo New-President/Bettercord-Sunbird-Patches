@@ -1,14 +1,23 @@
 package tools.sunbird.patches
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
+import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
@@ -26,6 +35,142 @@ private fun Method.picksPhoenix() =
             ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "phoenix"
         } == true
 
+private const val GUEST_HOST = "Lcom/discord/nativeapp/leyline/bridge/GuestHost;"
+private const val MEDIA_HOST = "Lcom/discord/media/MobileMediaHost;"
+private const val ENGINE = "Lapp/combined/client/Engine;"
+private const val GATEWAY = "Lapp/combined/client/Gateway;"
+private const val PHONE = "Lapp/combined/client/Phone;"
+private const val INCOMING = "Lapp/combined/client/Incoming;"
+private const val LOOKS = "Lapp/combined/client/Looks;"
+private const val AUDIO = "Landroid/media/AudioManager;"
+private const val BITMAP = "Landroid/graphics/Bitmap;"
+private const val OPEN_ASSET = "Landroid/content/res/AssetManager;->open(Ljava/lang/String;)Ljava/io/InputStream;"
+
+/** Phoenix's own code, which picks how a call reaches your headphones. The classic client's is Bettercord's to change. */
+private val PHOENIX_CODE = listOf("Lcom/discord/media/audio/", "Lcom/discord/nativeapp/")
+private val AUDIO_CALLS = mapOf(
+    "$AUDIO->setMode(I)V" to "$PHONE->setMode(${AUDIO}I)V",
+    "$AUDIO->startBluetoothSco()V" to "$PHONE->startBluetoothSco($AUDIO)V",
+    "$AUDIO->setCommunicationDevice(Landroid/media/AudioDeviceInfo;)Z" to
+        "$PHONE->setCommunicationDevice(${AUDIO}Landroid/media/AudioDeviceInfo;)Z",
+)
+
+private val Method.isStatic get() = AccessFlags.STATIC.isSet(accessFlags)
+private fun Method.takes(vararg types: String) = parameterTypes.map(CharSequence::toString) == types.toList()
+
+/** Shows one of Phoenix's icons in a view, and says whether it knew the icon. */
+private fun Method.showsIcon() = isStatic && returnType == "Z" && takes("Landroid/widget/ImageView;", "Ljava/lang/String;", "Z")
+
+/** Makes a picture of one of Phoenix's icons. */
+private fun Method.drawsIcon() = isStatic && returnType == BITMAP && takes("I", "Ljava/lang/String;")
+
+/** Puts together what GuestHost hands to Phoenix: a header, the arguments, and a body. */
+private fun Method.framesBefore() = implementation?.instructions?.toList().orEmpty().withIndex().filter { (_, call) ->
+    val built = (call as? ReferenceInstruction)?.reference as? MethodReference
+    call.opcode == Opcode.INVOKE_STATIC && built != null && built.returnType == "[B" && built.parameterTypes.size == 3 &&
+        built.parameterTypes.drop(1).all { it.toString() == "[B" }
+}.map { it.index + 1 }
+
+/**
+ * What Bettercord's plugin can't reach through Sunbird: what Phoenix tells Discord's connection about you, and how
+ * calls sound. Discord starts and works without either, so a build where they moved only loses the settings that need
+ * them; the plugin says so on their pages, and `combined/tools/verify.py` fails for the builds this project supports.
+ */
+private val phoenixHooks = bytecodePatch {
+    execute {
+        val callers = mutableListOf<ClassDef>()
+        var pictures: ClassDef? = null
+        var host = false
+        var media = false
+        classDefForEach { type ->
+            if (type.type == GUEST_HOST) host = true
+            if (type.type == MEDIA_HOST) media = true
+            if (type.type.startsWith("Lcom/discord/nativeapp/") && type.methods.any { it.showsIcon() } && type.methods.any { it.drawsIcon() }) pictures = type
+            if (PHOENIX_CODE.any(type.type::startsWith) && type.methods.any { method ->
+                    method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() in AUDIO_CALLS } == true
+                }
+            ) callers += type
+        }
+        if (host) {
+            mutableClassDefBy(GUEST_HOST).methods
+                .singleOrNull { it.name == "invoke" && it.returnType == "[B" && it.parameterTypes.map(CharSequence::toString) == listOf("[B") }
+                ?.addInstructions(
+                    0,
+                    """
+                        invoke-static/range { p0 .. p1 }, $GATEWAY->outgoing(Ljava/lang/Object;[B)[B
+                        move-result-object p1
+                    """,
+                )
+            for (method in mutableClassDefBy(GUEST_HOST).methods) {
+                for (at in method.framesBefore().asReversed()) {
+                    val result = method.implementation!!.instructions[at]
+                    if (result.opcode != Opcode.MOVE_RESULT_OBJECT) continue
+                    val frame = (result as OneRegisterInstruction).registerA
+                    method.addInstructions(
+                        at + 1,
+                        """
+                            invoke-static/range { v$frame .. v$frame }, $INCOMING->frame([B)[B
+                            move-result-object v$frame
+                        """,
+                    )
+                }
+            }
+        }
+        if (media) {
+            for (method in mutableClassDefBy(MEDIA_HOST).methods.filter { it.name == "<init>" }) {
+                val end = method.implementation!!.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+                method.addInstructions(end, "invoke-static/range { p0 .. p0 }, $ENGINE->created(Ljava/lang/Object;)V")
+            }
+        }
+        pictures?.let { found ->
+            for (method in mutableClassDefBy(found).methods) {
+                method.implementation?.instructions?.toList()?.forEachIndexed { at, call ->
+                    if (call.opcode != Opcode.INVOKE_VIRTUAL || (call as ReferenceInstruction).reference.toString() != OPEN_ASSET) return@forEachIndexed
+                    call as FiveRegisterInstruction
+                    method.replaceInstruction(at, "invoke-static { v${call.registerC}, v${call.registerD} }, $LOOKS->open(Landroid/content/res/AssetManager;Ljava/lang/String;)Ljava/io/InputStream;")
+                }
+                if (method.showsIcon()) {
+                    method.addInstructionsWithLabels(
+                        0,
+                        """
+                            invoke-static/range { p0 .. p1 }, $LOOKS->icon(Landroid/widget/ImageView;Ljava/lang/String;)Z
+                            move-result v0
+                            if-eqz v0, :discord
+                            return v0
+                            :discord
+                            nop
+                        """,
+                    )
+                }
+                if (method.drawsIcon()) {
+                    method.addInstructionsWithLabels(
+                        0,
+                        """
+                            invoke-static/range { p0 .. p1 }, $LOOKS->icon(ILjava/lang/String;)$BITMAP
+                            move-result-object v0
+                            if-eqz v0, :discord
+                            return-object v0
+                            :discord
+                            nop
+                        """,
+                    )
+                }
+            }
+        }
+        for (caller in callers) {
+            for (method in mutableClassDefBy(caller).methods) {
+                method.implementation?.instructions?.toList()?.forEachIndexed { at, call ->
+                    val instead = AUDIO_CALLS[(call as? ReferenceInstruction)?.reference?.toString()]
+                    if (instead == null || call.opcode != Opcode.INVOKE_VIRTUAL) return@forEachIndexed
+                    call as FiveRegisterInstruction
+                    val registers = listOf(call.registerC, call.registerD).take(call.registerCount)
+                    method.replaceInstruction(at, "invoke-static { ${registers.joinToString { "v$it" }} }, $instead")
+                }
+            }
+        }
+    }
+}
+
 /**
  * Stands in for Sunbird's own `launcherPatch`, which makes Discord always start Phoenix. Bettercord's
  * patches run in the React Native client, so in a build with both, that would leave Bettercord unreachable.
@@ -39,6 +184,7 @@ val launcherPatch = patch(
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_DISCORD)
+    dependsOn(phoenixHooks)
     extendWith("extensions/client-switch.mpe")
 
     val defaultClient = stringOption(

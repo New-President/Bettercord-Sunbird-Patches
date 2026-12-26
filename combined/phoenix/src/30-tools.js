@@ -61,9 +61,9 @@ function aboveComposer(id) {
     let panel = null;
     const clear = () => { if (panel) { panel.remove(); panel = null; } };
     track(clear);
-    return (text, color, justify) => {
+    return (text, color, justify, press) => {
         if (!text) { clear(); return; }
-        const frame = ui.find("composer-controls-frame")[0], view = node("view", {direction:"row", width:"fill", justify:justify || "start", align:"center"}, [words(text, {fontSize:12, lineHeight:16, color:color || C.muted, margin:[16, 2, 16, 2], accessibilityId:id})]);
+        const frame = ui.find("composer-controls-frame")[0], view = node("view", Object.assign({direction:"row", width:"fill", justify:justify || "start", align:"center"}, press ? {role:"button", accessibilityId:id + "-button", accessibilityLabel:text} : null), [words(text, {fontSize:12, lineHeight:16, color:color || C.muted, margin:[16, 2, 16, 2], accessibilityId:id})], press);
         if (panel && panel.at === frame && panel.remove.update) { panel.remove.update(view); return; }
         clear();
         const info = nodeOf(frame);
