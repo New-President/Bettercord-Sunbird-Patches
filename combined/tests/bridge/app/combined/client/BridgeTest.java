@@ -199,6 +199,28 @@ public final class BridgeTest {
         check(Integer.valueOf(640).equals(itemBack.get(5)) && "file:///tmp/small.jpg".equals(FAKE_PICKS.get("picked://p1").toString()), "dims and map updated");
         JSONArray news = Happened.wait(0).getJSONArray("all");
         check(news.length() >= 2 && "shrunk".equals(news.getJSONObject(news.length() - 1).getString("what")), "Happened news emitted");
+
+        // Voice note cancel rescue
+        java.nio.file.Path tmp = java.nio.file.Files.createTempDirectory("bc-voice-test");
+        java.nio.file.Path recFile = tmp.resolve("recording-0.ogg");
+        java.nio.file.Files.write(recFile, new byte[]{0x4F, 0x67, 0x67, 0x53, 1, 2, 3, 4});
+        Incoming.load(new Context(tmp.toFile()));
+        Incoming.setVoice(new JSONObject().put("voiceEvent", 376).put("recordStop", 264).put("releaseFile", 265)
+            .put("recordingId", 935).put("file", 427).put("durationSecs", 941).put("cancel", 939).put("waveform", 2563));
+        Record.Fields ve = new Record.Fields();
+        ve.put(935, "rec-1"); ve.put(427, recFile.toString()); ve.put(941, 3.5); ve.put(2563, "AQID");
+        Incoming.frame(makeFrame(3, 61, 376, 0, Record.write(ve), new byte[0]));
+        Record.Fields stop = new Record.Fields();
+        stop.put(939, true);
+        Incoming.outgoing(makeFrame(1, 61, 264, 1, Record.write(stop), new byte[0]), Record.write(stop).length);
+        Record.Fields rel = new Record.Fields();
+        rel.put(427, recFile.toString());
+        Incoming.outgoing(makeFrame(1, 61, 265, 2, Record.write(rel), new byte[0]), Record.write(rel).length);
+        JSONArray vNews = Happened.wait(0).getJSONArray("all");
+        check(vNews.length() >= 1 && "voiceCancelled".equals(vNews.getJSONObject(0).getString("what")), "voiceCancelled emitted");
+        JSONObject vc = vNews.getJSONObject(0);
+        check(vc.getBoolean("cancelled") && vc.getLong("size") == 8 && Math.abs(vc.getDouble("duration") - 3.5) < 0.01 && "AQID".equals(vc.getString("waveform")), "voiceCancelled fields");
+        check(java.nio.file.Files.isRegularFile(tmp.resolve("bettercord-files").resolve(vc.getString("file"))), "voice file copied to cache");
     }
 
     private static void testBridge() throws Exception {

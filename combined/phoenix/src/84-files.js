@@ -176,3 +176,28 @@ feature("experiments", {part:"From the next start of Discord. Its Dev Tools are 
     gateway("ready", {before(payload) { mark(payload.user); }});
     gateway("userUpdate", {before(payload) { mark(payload.user || payload); }});
 }});
+
+// ---- Prevent voice note cancel ----
+const VOICE_NOTE = numbersOf(["Voice.recordStop", "Voice.releaseFile", "@voice", "recordingId", "file", "durationSecs", "cancel", "waveform"]);
+feature("noVoiceCancel", {part:"Offers to send a cancelled voice recording anyway", start() {
+    if (!VOICE_NOTE) return;
+    rule("voiceNote", {voiceEvent:VOICE_NOTE.voice, recordStop:VOICE_NOTE["Voice.recordStop"], releaseFile:VOICE_NOTE["Voice.releaseFile"],
+        recordingId:VOICE_NOTE.recordingId, file:VOICE_NOTE.file, durationSecs:VOICE_NOTE.durationSecs, cancel:VOICE_NOTE.cancel, waveform:VOICE_NOTE.waveform});
+    let sentAt = 0;
+    track(phoenix.discord.onRequest({method:"POST", pathPrefix:"/channels/", pathSuffix:"/messages"}, asked => {
+        const body = asked.json();
+        if (body && ((Number(body.flags) || 0) & 8192)) sentAt = Date.now();
+    }));
+    onPhoneNews(news => {
+        if (news.what !== "voiceCancelled" || !news.file) return;
+        if (!news.cancelled && Date.now() - sentAt < 10000) return;
+        const channel = here().channelId;
+        if (!channel) return;
+        doing("voice note", async () => {
+            const secs = Math.max(0.1, Number(news.duration) || 1);
+            if (!await ask({title:"Voice message cancelled", message:tr("Send it anyway? ({secs}s)", {secs:Math.max(1, Math.round(secs))}), yes:"Send"})) return;
+            await sendFile(channel, news, "voice-message.ogg", {flags:8192}, {duration_secs:secs, waveform:news.waveform || "AAAAAAAAAAA="});
+            toast("Voice message sent");
+        });
+    });
+}});

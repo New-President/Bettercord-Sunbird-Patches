@@ -3,12 +3,16 @@ package app.combined.client;
 import android.content.Context;
 import android.net.Uri;
 import android.os.Looper;
+import android.util.Base64;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.nio.ByteBuffer;
@@ -30,6 +34,16 @@ public final class Incoming {
     private static final Map<Integer, JSONObject> answers = new ConcurrentHashMap<>();
     /** {"events": [numbers], "handle", "name", "mime", "size", "width", "height": numbers, "limit", "photos", "audio", "edit"} */
     private static volatile JSONObject picked;
+    /** {"voiceEvent", "recordStop", "releaseFile", "recordingId", "file", "durationSecs", "cancel", "waveform": numbers} */
+    private static volatile JSONObject voice;
+    private static final Map<String, VoiceRec> recordings = new ConcurrentHashMap<>();
+    private static volatile long lastCancelledAt;
+
+    private static final class VoiceRec {
+        final String path, waveform;
+        final double duration;
+        VoiceRec(String path, double duration, String waveform) { this.path = path; this.duration = duration; this.waveform = waveform; }
+    }
 
     private Incoming() {}
 
@@ -39,6 +53,88 @@ public final class Incoming {
 
     static void set(JSONObject files) {
         picked = files;
+    }
+
+    static void setVoice(JSONObject rule) {
+        voice = rule != null && rule.length() > 0 ? rule : null;
+        if (voice == null) recordings.clear();
+    }
+
+    /** Tracks voice-note stop/cancel and copies a released recording before Phoenix deletes it. */
+    static void outgoing(byte[] frame, int arguments) {
+        JSONObject rule = voice;
+        if (rule == null) return;
+        try {
+            int method = ByteBuffer.wrap(frame).order(ByteOrder.LITTLE_ENDIAN).getShort(4) & 0xffff;
+            int stop = rule.optInt("recordStop", -1), release = rule.optInt("releaseFile", -1);
+            if (method != stop && method != release) return;
+            Object read = Record.read(frame, 16, arguments);
+            if (!(read instanceof Record.Fields)) return;
+            Record.Fields fields = (Record.Fields) read;
+            if (method == stop) {
+                if (Boolean.TRUE.equals(fields.get(rule.optInt("cancel", -1)))) lastCancelledAt = System.currentTimeMillis();
+                return;
+            }
+            String file = stripFile(fields.get(rule.optInt("file", -1)));
+            Object rid = fields.get(rule.optInt("recordingId", -1));
+            VoiceRec rec = file != null ? recordings.remove(file) : null;
+            if (rec == null && rid != null) rec = recordings.remove("id:" + rid);
+            if (rec != null && rid != null) recordings.remove("id:" + rid);
+            String path = rec != null ? rec.path : file;
+            if (path == null || path.isEmpty()) return;
+            File source = new File(path);
+            if (!source.isFile() || source.length() <= 0 || app == null) return;
+            File saved = copyVoice(app, source);
+            boolean explicitCancel = System.currentTimeMillis() - lastCancelledAt < 5_000L;
+            Happened.say("voiceCancelled", new JSONObject()
+                .put("file", saved.getName())
+                .put("size", saved.length())
+                .put("duration", rec != null ? rec.duration : 1.0)
+                .put("waveform", rec != null ? rec.waveform : "")
+                .put("cancelled", explicitCancel));
+        } catch (Throwable ignored) {}
+    }
+
+    private static String stripFile(Object raw) {
+        if (!(raw instanceof String)) return null;
+        String s = (String) raw;
+        return s.startsWith("file://") ? s.substring(7) : s;
+    }
+
+    private static File copyVoice(Context context, File source) throws IOException {
+        File folder = new File(context.getCacheDir(), "bettercord-files");
+        if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("No room for files");
+        File out = new File(folder, "voice-" + System.currentTimeMillis() + ".ogg");
+        byte[] buf = new byte[16_384];
+        try (FileInputStream in = new FileInputStream(source); FileOutputStream to = new FileOutputStream(out)) {
+            for (int n; (n = in.read(buf)) > 0;) to.write(buf, 0, n);
+        }
+        return out;
+    }
+
+    private static void seeVoiceEvent(byte[] frame, int arguments, JSONObject rule) {
+        Object read = Record.read(frame, 16, arguments);
+        if (!(read instanceof Record.Fields)) return;
+        Record.Fields fields = (Record.Fields) read;
+        String path = stripFile(fields.get(rule.optInt("file", -1)));
+        if (path == null || path.isEmpty()) return;
+        Object durObj = fields.get(rule.optInt("durationSecs", -1));
+        double dur = durObj instanceof Number ? ((Number) durObj).doubleValue() : 1.0;
+        Object waveObj = fields.get(rule.optInt("waveform", -1));
+        String wave = "";
+        if (waveObj instanceof String) {
+            wave = (String) waveObj;
+        } else if (waveObj instanceof List) {
+            List<?> list = (List<?>) waveObj;
+            byte[] bytes = new byte[Math.min(list.size(), 256)];
+            for (int i = 0; i < bytes.length; i++) if (list.get(i) instanceof Number) bytes[i] = (byte) ((Number) list.get(i)).intValue();
+            wave = Base64.encodeToString(bytes, Base64.NO_WRAP);
+        }
+        VoiceRec rec = new VoiceRec(path, dur, wave);
+        if (recordings.size() > 20) recordings.clear();
+        recordings.put(path, rec);
+        Object rid = fields.get(rule.optInt("recordingId", -1));
+        if (rid != null) recordings.put("id:" + rid, rec);
     }
 
     /** {"event", "id", "status": numbers, "product": what to say, or "empty": true} */
@@ -51,10 +147,11 @@ public final class Incoming {
         try {
             Trace_.see(frame);
             if (frame == null || frame.length < 16 || frame[0] != EVENT) return frame;
-            JSONObject files = picked;
-            if (answers.isEmpty() && files == null) return frame;
+            JSONObject files = picked, voiceRule = voice;
+            if (answers.isEmpty() && files == null && voiceRule == null) return frame;
             ByteBuffer head = ByteBuffer.wrap(frame).order(ByteOrder.LITTLE_ENDIAN);
             int event = head.getShort(4) & 0xffff, arguments = head.getInt(12);
+            if (voiceRule != null && event == voiceRule.optInt("voiceEvent", -1)) seeVoiceEvent(frame, arguments, voiceRule);
             if (!answers.isEmpty()) for (JSONObject how : answers.values()) if (how.getInt("event") == event) return answer(frame, arguments);
             if (files != null && names(files.getJSONArray("events"), event)) return files(frame, arguments, files);
             return frame;

@@ -76,6 +76,7 @@ public final class Gateway {
         identify = device != null && device.length() > 0 ? device : null;
         Calls.set(next.optJSONObject("calls"));
         Incoming.set(next.optJSONObject("files"));
+        Incoming.setVoice(next.optJSONObject("voiceNote"));
     }
 
     private static boolean same(JSONObject a, JSONObject b, String key) {
@@ -92,6 +93,7 @@ public final class Gateway {
             int arguments = ByteBuffer.wrap(frame).order(ByteOrder.LITTLE_ENDIAN).getInt(12);
             int start = HEADER + arguments;
             if (arguments < 0 || start < 0 || start > frame.length) return frame;
+            Incoming.outgoing(frame, arguments);
             byte[] call = Calls.change(frame, start, identify);
             if (call != null) return call;
             if (start + 12 > frame.length || frame[start] != '{' || !mentionsOp(frame, start)) return frame;

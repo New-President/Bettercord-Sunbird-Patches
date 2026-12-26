@@ -590,6 +590,17 @@ t("experiments", async () => {
     const r = x.state.gateway("ready", {user:{id:ME, flags:0, public_flags:0}});
     assert.equal(r.user.flags & 1, 1); assert.equal(r.user.public_flags & 1, 1);
 });
+t("noVoiceCancel", async () => {
+    const x = await run({noVoiceCancel:true}, {phone:true, api:(m, p) => p === "/channels/" + CHAT + "/attachments" ? {attachments:[{upload_url:"https://discord-attachments-uploads-prd.storage.googleapis.com/x", upload_filename:"up.ogg"}]} : {}});
+    await settle(30);
+    assert(x.state.rules.voiceNote && x.state.rules.voiceNote.releaseFile > 0);
+    x.state.answers = [0];
+    x.state.news({what:"voiceCancelled", file:"voice-1.ogg", size:4096, duration:4.2, waveform:"AQID", cancelled:true});
+    await settle(40);
+    assert(x.bridge.some(b => b.cmd === "upload" && b.body.file === "voice-1.ogg"));
+    const sent = x.sent.find(s => s.method === "POST" && s.path === "/channels/" + CHAT + "/messages");
+    assert(sent && sent.body.flags === 8192 && sent.body.attachments[0].duration_secs === 4.2 && sent.body.attachments[0].waveform === "AQID");
+});
 t("nitroThemes", async () => {
     const F = require("./proto.cjs"), grad = Buffer.from(F.field(13, F.number(1, 2).concat(F.field(3, F.field(2, F.number(1, 22)))))).toString("base64");
     const plain = Buffer.from(F.field(13, F.number(1, 2))).toString("base64");
